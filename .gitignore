@@ -1,4 +1,4 @@
-/target/
+target/
 /payload/
 **/*.rs.bk
 *.pdb

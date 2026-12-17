@@ -1,0 +1,8 @@
+# Exes embedded into plugin-launcher.exe: <name in payload\> = <where the build puts it>.
+rs-launcher.exe = plugins/rust-search/target/release/rs-launcher.exe
+rtaskmgr-win32.exe = target/release/rtaskmgr-win32.exe
+rs-du.exe = target/release/rs-du.exe
+topbar.exe = target/release/topbar.exe
+reshell.exe = target/release/reshell.exe
+rust-explorer.exe = target/release/rust-explorer.exe
+rust-settings.exe = target/release/rust-settings.exe

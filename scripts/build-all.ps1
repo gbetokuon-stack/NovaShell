@@ -1,18 +1,16 @@
-$ErrorActionPreference = "Stop"
-
-Write-Host "==> Building NovaShell suite modules (release)..." -ForegroundColor Cyan
-cargo build --release -p novahub -p novalaunch -p novabar -p novafiles -p novatask -p novaclean
+# Full build: every plugin into payload\, then plugin-launcher.exe with all of them embedded.
+$ErrorActionPreference = 'Stop'
+$root = Split-Path $PSScriptRoot
+& "$PSScriptRoot\build-plugins.ps1"
 if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
 
-New-Item -ItemType Directory -Force -Path "payload" | Out-Null
-$bins = @("novahub.exe", "novalaunch.exe", "novabar.exe", "novafiles.exe", "novatask.exe", "novaclean.exe")
-foreach ($b in $bins) {
-    Copy-Item -Force "target\release\$b" "payload\$b"
+Push-Location $root
+try {
+    cargo build --release -p plugin-launcher
+    if ($LASTEXITCODE -ne 0) { throw 'plugin-launcher build failed' }
+} finally {
+    Pop-Location
 }
 
-Write-Host "==> Building standalone single-EXE installer (novasetup.exe)..." -ForegroundColor Cyan
-cargo build --release -p novasetup --features bundle-payload
-if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-
-Write-Host "`nDone! Output binaries:" -ForegroundColor Green
-Get-ChildItem "target\release\*.exe" | Select-Object Name, @{N="SizeMB";E={[math]::Round($_.Length/1MB,2)}}
+Write-Host "`nDone! Single installer: $root\target\release\plugin-launcher.exe" -ForegroundColor Green
+Get-ChildItem "$root\target\release\*.exe" | Select-Object Name, @{N="SizeMB";E={[math]::Round($_.Length/1MB,2)}}

@@ -1,0 +1,12 @@
+[package]
+name = "rust-settings"
+version = "0.1.0"
+edition = "2024"
+license = "MIT OR Apache-2.0"
+
+[dependencies]
+winrust-common = { path = "../../common" }
+eframe.workspace = true
+egui.workspace = true
+windows-sys.workspace = true
+sysinfo.workspace = true

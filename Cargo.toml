@@ -1,20 +1,44 @@
-[workspace]
-resolver = "2"
-members = [
-    "crates/common",
-    "crates/novalaunch",
-    "crates/novabar",
-    "crates/novafiles",
-    "crates/novatask",
-    "crates/novaclean",
-    "crates/novahub",
-    "crates/novasetup",
-]
-
-[workspace.package]
+[package]
+name = "plugin-launcher"
 version = "0.1.0"
 edition = "2024"
 license = "MIT OR Apache-2.0"
+
+[[bin]]
+name = "plugin-launcher"
+path = "src/main.rs"
+test = false
+
+[[test]]
+name = "install-selection"
+path = "src/selection.rs"
+
+[[test]]
+name = "install-put"
+path = "src/install/put.rs"
+
+[dependencies]
+winrust-common = { path = "common" }
+eframe.workspace = true
+egui.workspace = true
+windows-sys.workspace = true
+
+[build-dependencies]
+embed-resource = "3"
+
+[workspace]
+resolver = "2"
+members = [
+    "common",
+    "ReShell",
+    "plugins/topbar",
+    "plugins/rtaskmgr-win32",
+    "plugins/rs-du",
+    "plugins/rust-explorer",
+    "plugins/rust-settings",
+]
+# Standalone project so it keeps panic = "unwind" for background index threads.
+exclude = ["plugins/rust-search"]
 
 [workspace.dependencies]
 eframe = { version = "0.31", default-features = false, features = ["glow", "persistence"] }
@@ -26,6 +50,7 @@ windows-sys = { version = "0.59", features = [
     "Win32_Security",
     "Win32_Storage_FileSystem",
     "Win32_System_Com",
+    "Win32_System_Console",
     "Win32_System_Diagnostics_ToolHelp",
     "Win32_System_IO",
     "Win32_System_Ioctl",
@@ -53,7 +78,6 @@ rayon = "1.10"
 walkdir = "2.5"
 zip = { version = "2.2", default-features = false, features = ["deflate"] }
 image = { version = "0.25", default-features = false, features = ["png", "jpeg", "webp", "bmp", "ico"] }
-rfd = "0.15"
 
 [profile.release]
 opt-level = "s"
@@ -62,11 +86,8 @@ codegen-units = 1
 panic = "abort"
 strip = true
 
-[profile.release.package.novashell-common]
+[profile.release.package.winrust-common]
 opt-level = 3
 
-[profile.release.package.novalaunch]
-opt-level = 3
-
-[profile.release.package.novaclean]
+[profile.release.package.rs-du]
 opt-level = 3
