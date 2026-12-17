@@ -17,9 +17,14 @@ use std::sync::{
     Arc,
     atomic::{AtomicBool, AtomicIsize, Ordering},
 };
+use windows_sys::Win32::Foundation::{CloseHandle, HANDLE, WAIT_OBJECT_0};
+use windows_sys::Win32::System::Threading::{
+    CreateEventW, EVENT_MODIFY_STATE, INFINITE, OpenEventW, SetEvent,
+};
 use windows_sys::Win32::UI::Input::KeyboardAndMouse::{MOD_ALT, MOD_NOREPEAT, RegisterHotKey, VK_SPACE};
 use windows_sys::Win32::UI::WindowsAndMessaging::{
-    GetMessageW, MSG, SW_HIDE, ShowWindow, WM_HOTKEY,
+    MSG, MsgWaitForMultipleObjects, PM_REMOVE, PeekMessageW, QS_ALLINPUT, SW_HIDE, ShowWindow,
+    WM_HOTKEY, WM_QUIT,
 };
 
 const WIN_W: f32 = 720.0;
@@ -525,19 +530,35 @@ impl eframe::App for Launcher {
     }
 }
 
-fn hotkey_thread(visible: Arc<AtomicBool>, ctx_slot: Arc<std::sync::OnceLock<egui::Context>>) {
+fn hotkey_thread(visible: Arc<AtomicBool>, ctx_slot: Arc<std::sync::OnceLock<egui::Context>>, show_event: isize) {
     std::thread::spawn(move || unsafe {
-        if RegisterHotKey(std::ptr::null_mut(), 1, MOD_ALT | MOD_NOREPEAT, VK_SPACE as u32) == 0 {
-            return; // another app owns Alt+Space; launcher still works when run directly
-        }
+        let _hot_ok = RegisterHotKey(std::ptr::null_mut(), 1, MOD_ALT | MOD_NOREPEAT, VK_SPACE as u32) != 0;
+        let ev = show_event as HANDLE;
         let mut msg: MSG = std::mem::zeroed();
-        while GetMessageW(&mut msg, std::ptr::null_mut(), 0, 0) > 0 {
-            if msg.message == WM_HOTKEY {
-                let now = !visible.load(Ordering::Relaxed);
-                visible.store(now, Ordering::Relaxed);
-                show_hwnd(now);
+        loop {
+            let wait = if !ev.is_null() {
+                MsgWaitForMultipleObjects(1, &ev, 0, INFINITE, QS_ALLINPUT)
+            } else {
+                MsgWaitForMultipleObjects(0, std::ptr::null(), 0, INFINITE, QS_ALLINPUT)
+            };
+            if !ev.is_null() && wait == WAIT_OBJECT_0 {
+                visible.store(true, Ordering::Relaxed);
+                show_hwnd(true);
                 if let Some(c) = ctx_slot.get() {
                     c.request_repaint();
+                }
+            }
+            while PeekMessageW(&mut msg, std::ptr::null_mut(), 0, 0, PM_REMOVE) != 0 {
+                if msg.message == WM_QUIT {
+                    return;
+                }
+                if msg.message == WM_HOTKEY {
+                    let now = !visible.load(Ordering::Relaxed);
+                    visible.store(now, Ordering::Relaxed);
+                    show_hwnd(now);
+                    if let Some(c) = ctx_slot.get() {
+                        c.request_repaint();
+                    }
                 }
             }
         }
@@ -546,14 +567,25 @@ fn hotkey_thread(visible: Arc<AtomicBool>, ctx_slot: Arc<std::sync::OnceLock<egu
 
 fn main() -> eframe::Result<()> {
     let background = std::env::args().any(|a| a == "--background");
+    let ev_name = win32::to_wide("Local\\winrust-search-show");
+    let existing = unsafe { OpenEventW(EVENT_MODIFY_STATE, 0, ev_name.as_ptr()) };
+    if !existing.is_null() {
+        if !background {
+            unsafe { SetEvent(existing) };
+        }
+        unsafe { CloseHandle(existing) };
+        return Ok(());
+    }
+    let show_event = unsafe { CreateEventW(std::ptr::null(), 0, 0, ev_name.as_ptr()) } as isize;
+
     let visible = Arc::new(AtomicBool::new(!background));
     let ctx_slot: Arc<std::sync::OnceLock<egui::Context>> = Arc::default();
-    hotkey_thread(visible.clone(), ctx_slot.clone());
+    hotkey_thread(visible.clone(), ctx_slot.clone(), show_event);
 
     let (sw, sh) = win32::screen_size();
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("NovaLaunch")
+            .with_title("WinRust Search")
             .with_inner_size([WIN_W, WIN_H])
             .with_position([(sw - WIN_W) / 2.0, sh * 0.2])
             .with_decorations(false)
@@ -565,7 +597,7 @@ fn main() -> eframe::Result<()> {
         ..Default::default()
     };
     eframe::run_native(
-        "NovaLaunch",
+        "WinRust Search",
         opts,
         Box::new(move |cc| {
             let _ = ctx_slot.set(cc.egui_ctx.clone());

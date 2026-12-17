@@ -106,6 +106,7 @@ impl NovaClean {
         let l = self.cfg.lang;
 
         // Drive cards row
+        let mut trigger_scan = false;
         ui.horizontal_wrapped(|ui| {
             for (i, d) in self.drives.iter().enumerate() {
                 let sel = i == self.selected_drive;
@@ -134,7 +135,10 @@ impl NovaClean {
                     })
                     .response
                     .interact(egui::Sense::click());
-                if r.clicked() {
+                if r.double_clicked() {
+                    self.selected_drive = i;
+                    trigger_scan = true;
+                } else if r.clicked() {
                     self.selected_drive = i;
                 }
             }
@@ -151,6 +155,9 @@ impl NovaClean {
                 }
             });
         });
+        if trigger_scan && !self.scanning {
+            self.start_drive_scan(ctx);
+        }
 
         ui.add_space(8.0);
         let guard = self.scan_res.lock().unwrap();
@@ -280,7 +287,7 @@ impl NovaClean {
                                     ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                                         ui.label(egui::RichText::new(format_bytes(f.size)).size(12.0).color(p.text_secondary));
                                     });
-                                }).response.on_hover_text(&f.path);
+                                }).response.interact(egui::Sense::click()).on_hover_text(&f.path);
                                 draw_progress_bar(ui, &p, frac, p.chart_d, 4.0);
                                 ui.add_space(4.0);
                                 if r.clicked() {
@@ -405,7 +412,7 @@ impl eframe::App for NovaClean {
         let l = self.cfg.lang;
 
         egui::SidePanel::left("nav").resizable(false).exact_width(196.0).frame(egui::Frame::NONE.fill(p.bg_window).inner_margin(egui::Margin::same(12))).show(ctx, |ui| {
-            ui.label(egui::RichText::new("NovaClean").size(16.0).strong().color(p.text_primary));
+            ui.label(egui::RichText::new("WinRust Disk Analyzer").size(15.0).strong().color(p.text_primary));
             ui.add_space(12.0);
             for (pg, g, name) in [
                 (Page::Analyzer, glyph::DRIVE, tr(l, "Phân tích ổ đĩa", "Disk Analyzer")),
@@ -429,10 +436,10 @@ impl eframe::App for NovaClean {
 fn main() -> eframe::Result<()> {
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("NovaClean")
+            .with_title("WinRust Disk Analyzer")
             .with_inner_size([1120.0, 720.0])
             .with_min_inner_size([760.0, 480.0]),
         ..Default::default()
     };
-    eframe::run_native("NovaClean", opts, Box::new(|cc| Ok(Box::new(NovaClean::new(cc)))))
+    eframe::run_native("WinRust Disk Analyzer", opts, Box::new(|cc| Ok(Box::new(NovaClean::new(cc)))))
 }

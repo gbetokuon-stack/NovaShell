@@ -253,7 +253,7 @@ impl eframe::App for NovaBar {
             ui.horizontal_centered(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 // Start / launcher
-                if self.app_button(ui, None, glyph::APPS, false, false, "NovaLaunch (Alt+Space)").clicked() {
+                if self.app_button(ui, None, glyph::APPS, false, false, "WinRust Search (Alt+Space)").clicked() {
                     let _ = win32::open_sib_exe("rs-launcher.exe", None);
                 }
                 ui.add(egui::Separator::default().vertical().spacing(8.0));
@@ -302,11 +302,11 @@ impl eframe::App for NovaBar {
                 // Right side: stats, clock, settings, power
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.spacing_mut().item_spacing.x = 6.0;
-                    let power = ui.add(egui::Button::new(egui::RichText::new(glyph::POWER).size(15.0)).frame(false));
-                    if power.clicked() {
+                    let power_btn = ui.add(egui::Button::new(egui::RichText::new(glyph::POWER).size(15.0)).frame(false));
+                    if power_btn.clicked() {
                         self.show_power_menu = !self.show_power_menu;
                     }
-                    if ui.add(egui::Button::new(egui::RichText::new(glyph::SETTINGS).size(15.0)).frame(false)).on_hover_text("NovaHub").clicked() {
+                    if ui.add(egui::Button::new(egui::RichText::new(glyph::SETTINGS).size(15.0)).frame(false)).on_hover_text("WinRust Settings").clicked() {
                         let _ = win32::open_sib_exe("rust-settings.exe", None);
                     }
                     let now = local_time();
@@ -334,9 +334,6 @@ impl eframe::App for NovaBar {
                         if stats.on_hover_text(format!("CPU {:.0}% · RAM {:.0}% ({})", self.cpu, self.ram, format_bytes(self.sys.used_memory()))).clicked() {
                             let _ = win32::open_sib_exe("rtaskmgr-win32.exe", None);
                         }
-                    }
-                    if self.show_power_menu {
-                        egui::Area::new(egui::Id::new("power")).fixed_pos(power.rect.left_top() - egui::vec2(150.0, 4.0)).order(egui::Order::Foreground).show(ctx, |_ui| {});
                     }
                 });
             });
@@ -393,7 +390,7 @@ fn main() -> eframe::Result<()> {
     let (sw, sh) = win32::screen_size();
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("NovaBar")
+            .with_title("Topbar")
             .with_inner_size([sw, cfg.dock_height])
             .with_position([0.0, sh - cfg.dock_height])
             .with_decorations(false)
@@ -403,5 +400,5 @@ fn main() -> eframe::Result<()> {
             .with_taskbar(false),
         ..Default::default()
     };
-    eframe::run_native("NovaBar", opts, Box::new(|cc| Ok(Box::new(NovaBar::new(cc)))))
+    eframe::run_native("Topbar", opts, Box::new(|cc| Ok(Box::new(NovaBar::new(cc)))))
 }

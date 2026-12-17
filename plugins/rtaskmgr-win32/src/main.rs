@@ -484,7 +484,7 @@ impl eframe::App for NovaTask {
         let l = self.cfg.lang;
 
         egui::SidePanel::left("nav").resizable(false).exact_width(196.0).frame(egui::Frame::NONE.fill(p.bg_window).inner_margin(egui::Margin::same(12))).show(ctx, |ui| {
-            ui.label(egui::RichText::new("NovaTask").size(16.0).strong().color(p.text_primary));
+            ui.label(egui::RichText::new("rtaskmgr-win32").size(16.0).strong().color(p.text_primary));
             ui.add_space(12.0);
             for (pg, g, name) in [(Page::Processes, glyph::LIST, tr(l, "Tiến trình", "Processes")), (Page::Performance, glyph::CHART, tr(l, "Hiệu năng", "Performance")), (Page::Startup, glyph::PLAY, tr(l, "Khởi động", "Startup"))] {
                 if nav_item(ui, &p, g, name, self.page == pg).clicked() {
@@ -543,8 +543,8 @@ impl eframe::App for NovaTask {
 
 fn main() -> eframe::Result<()> {
     let opts = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_title("NovaTask").with_inner_size([1080.0, 700.0]).with_min_inner_size([760.0, 460.0]),
+        viewport: egui::ViewportBuilder::default().with_title("WinRust Task Manager").with_inner_size([1080.0, 700.0]).with_min_inner_size([760.0, 460.0]),
         ..Default::default()
     };
-    eframe::run_native("NovaTask", opts, Box::new(|cc| Ok(Box::new(NovaTask::new(cc)))))
+    eframe::run_native("WinRust Task Manager", opts, Box::new(|cc| Ok(Box::new(NovaTask::new(cc)))))
 }

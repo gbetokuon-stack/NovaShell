@@ -125,7 +125,7 @@ impl NovaHub {
                         let r1 = win32::open_sib_exe("topbar.exe", None);
                         let r2 = win32::open_sib_exe("rs-launcher.exe", Some("--background"));
                         match (r1, r2) {
-                            (Ok(()), Ok(())) => self.set_status(tr(l, "Đã bật NovaBar và NovaLaunch nền (Alt+Space)", "Started NovaBar & NovaLaunch (Alt+Space)")),
+                            (Ok(()), Ok(())) => self.set_status(tr(l, "Đã bật Topbar và WinRust Search nền (Alt+Space)", "Started Topbar & WinRust Search (Alt+Space)")),
                             (Err(e), _) | (_, Err(e)) => self.set_status(e),
                         }
                     }
@@ -138,11 +138,11 @@ impl NovaHub {
         ui.add_space(4.0);
 
         let modules = [
-            ("NovaLaunch", "rs-launcher.exe", None, glyph::SEARCH, tr(l, "Launcher & tìm kiếm tức thì (Alt+Space)", "Spotlight launcher & instant search (Alt+Space)")),
-            ("NovaBar", "topbar.exe", None, glyph::APPS, tr(l, "Thanh Dock / Taskbar nổi theo sự kiện", "Event-driven floating dock / taskbar")),
-            ("NovaFiles", "rust-explorer.exe", None, glyph::FOLDER, tr(l, "Quản lý tệp đa tab, xem trước & ZIP", "Tabbed file manager, preview & ZIP")),
-            ("NovaTask", "rtaskmgr-win32.exe", None, glyph::CHART, tr(l, "Tiến trình, biểu đồ hiệu năng & Startup", "Processes, live telemetry & Startup")),
-            ("NovaClean", "rs-du.exe", None, glyph::CLEAN, tr(l, "Bản đồ ổ đĩa Treemap & dọn cache", "Treemap storage analyzer & safe cleaner")),
+            ("WinRust Search", "rs-launcher.exe", None, glyph::SEARCH, tr(l, "Launcher & tìm kiếm tức thì (Alt+Space)", "Spotlight launcher & instant search (Alt+Space)")),
+            ("Topbar", "topbar.exe", None, glyph::APPS, tr(l, "Thanh Dock / Taskbar nổi theo sự kiện", "Event-driven floating dock / taskbar")),
+            ("Rust Explorer", "rust-explorer.exe", None, glyph::FOLDER, tr(l, "Quản lý tệp đa tab, xem trước & ZIP", "Tabbed file manager, preview & ZIP")),
+            ("rtaskmgr-win32", "rtaskmgr-win32.exe", None, glyph::CHART, tr(l, "Tiến trình, biểu đồ hiệu năng & Startup", "Processes, live telemetry & Startup")),
+            ("rs-du", "rs-du.exe", None, glyph::CLEAN, tr(l, "Bản đồ ổ đĩa Treemap & dọn cache", "Treemap storage analyzer & safe cleaner")),
         ];
 
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
@@ -476,12 +476,12 @@ impl NovaHub {
         group_frame(&p).show(ui, |ui| {
             ui.set_width(ui.available_width());
 
-            // 1. NovaFiles default folder/drive handler
+            // 1. Rust Explorer default folder/drive handler
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new(glyph::FOLDER).size(16.0).color(p.accent));
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new(tr(l, "Trình quản lý tệp mặc định (NovaFiles)", "Default Folder & Drive Handler (NovaFiles)")).strong());
-                    ui.label(egui::RichText::new(tr(l, "Mở thư mục & ổ đĩa bằng NovaFiles thay vì Explorer (HKCU, không cần Admin).", "Opens folders and drives in NovaFiles instead of Explorer (HKCU).")).size(11.5).color(p.text_muted));
+                    ui.label(egui::RichText::new(tr(l, "Trình quản lý tệp mặc định (Rust Explorer)", "Default Folder & Drive Handler (Rust Explorer)")).strong());
+                    ui.label(egui::RichText::new(tr(l, "Mở thư mục & ổ đĩa bằng Rust Explorer thay vì Explorer (HKCU, không cần Admin).", "Opens folders and drives in Rust Explorer instead of Explorer (HKCU).")).size(11.5).color(p.text_muted));
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let on = self.def_status.files_default;
@@ -495,17 +495,17 @@ impl NovaHub {
                             Err(e) => self.set_status(e),
                         }
                     }
-                    pill_badge(ui, if on { "NovaFiles" } else { "Explorer" }, p.bg_card_hover, if on { p.success } else { p.text_muted });
+                    pill_badge(ui, if on { "Rust Explorer" } else { "Explorer" }, p.bg_card_hover, if on { p.success } else { p.text_muted });
                 });
             });
 
             hairline(ui, &p);
 
-            // 2. NovaTask replacement (IFEO taskmgr.exe)
+            // 2. rtaskmgr-win32 replacement (IFEO taskmgr.exe)
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new(glyph::CHART).size(16.0).color(p.accent));
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new(tr(l, "Thay thế Task Manager (Ctrl+Shift+Esc → NovaTask)", "Task Manager Replacement (Ctrl+Shift+Esc → NovaTask)")).strong());
+                    ui.label(egui::RichText::new(tr(l, "Thay thế Task Manager (Ctrl+Shift+Esc → rtaskmgr-win32)", "Task Manager Replacement (Ctrl+Shift+Esc → rtaskmgr-win32)")).strong());
                     ui.label(egui::RichText::new(tr(l, "Chuyển hướng taskmgr.exe qua IFEO Debugger (cần quyền Admin UAC).", "Redirects taskmgr.exe via IFEO Debugger (requires UAC Admin).")).size(11.5).color(p.text_muted));
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
@@ -526,18 +526,18 @@ impl NovaHub {
                             self.set_status(tr(l, "Đã mở hộp thoại UAC để áp dụng quyền Admin", "Prompted UAC to apply Task Manager change"));
                         }
                     }
-                    pill_badge(ui, if on { "NovaTask" } else { "Taskmgr" }, p.bg_card_hover, if on { p.success } else { p.text_muted });
+                    pill_badge(ui, if on { "rtaskmgr" } else { "Taskmgr" }, p.bg_card_hover, if on { p.success } else { p.text_muted });
                 });
             });
 
             hairline(ui, &p);
 
-            // 3. NovaBar replacing stock Windows taskbar + NovaLaunch resident
+            // 3. Topbar replacing stock Windows taskbar + WinRust Search resident
             ui.horizontal(|ui| {
                 ui.label(egui::RichText::new(glyph::APPS).size(16.0).color(p.accent));
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new(tr(l, "Thay thế Taskbar & Launcher nền (NovaBar + Alt+Space)", "Taskbar Replacement & Resident Launcher")).strong());
-                    ui.label(egui::RichText::new(tr(l, "Ẩn thanh Taskbar Windows, bật NovaBar + NovaLaunch khi đăng nhập.", "Hides Windows Taskbar and auto-starts NovaBar & NovaLaunch.")).size(11.5).color(p.text_muted));
+                    ui.label(egui::RichText::new(tr(l, "Thay thế Taskbar & Launcher nền (Topbar + Alt+Space)", "Taskbar Replacement & Resident Launcher")).strong());
+                    ui.label(egui::RichText::new(tr(l, "Ẩn thanh Taskbar Windows, bật Topbar + WinRust Search khi đăng nhập.", "Hides Windows Taskbar and auto-starts Topbar & WinRust Search.")).size(11.5).color(p.text_muted));
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let on = self.def_status.taskbar_replaced;
@@ -553,7 +553,7 @@ impl NovaHub {
                         self.autostart_bar = self.def_status.bar_autostart;
                         self.autostart_launch = self.def_status.launcher_autostart;
                     }
-                    pill_badge(ui, if on { "NovaBar" } else { "Win Taskbar" }, p.bg_card_hover, if on { p.success } else { p.text_muted });
+                    pill_badge(ui, if on { "Topbar" } else { "Win Taskbar" }, p.bg_card_hover, if on { p.success } else { p.text_muted });
                 });
             });
         });
@@ -577,7 +577,7 @@ impl eframe::App for NovaHub {
         let l = self.cfg.lang;
 
         egui::SidePanel::left("nav").resizable(false).exact_width(205.0).frame(egui::Frame::NONE.fill(p.bg_window).inner_margin(egui::Margin::same(12))).show(ctx, |ui| {
-            ui.label(egui::RichText::new("NovaHub").size(16.0).strong().color(p.text_primary));
+            ui.label(egui::RichText::new("WinRust Settings").size(16.0).strong().color(p.text_primary));
             ui.add_space(12.0);
             for (pg, g, title) in [
                 (Page::Hub, glyph::HOME, tr(l, "Trung tâm", "Control Hub")),
@@ -594,7 +594,7 @@ impl eframe::App for NovaHub {
                 if ui.button(format!("{}  {}", glyph::INSTALL, tr(l, "Trình cài đặt / Gỡ", "Installer / Uninstall"))).clicked() {
                     let _ = win32::open_sib_exe("plugin-launcher.exe", None);
                 }
-                ui.label(egui::RichText::new("v0.1.0 · NovaShell").size(11.0).color(p.text_muted));
+                ui.label(egui::RichText::new("v0.1.0 · WinRust").size(11.0).color(p.text_muted));
             });
         });
 
@@ -649,10 +649,10 @@ fn main() -> eframe::Result<()> {
     let page = parse_start_page();
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
-            .with_title("NovaHub")
+            .with_title("WinRust Settings")
             .with_inner_size([1060.0, 680.0])
             .with_min_inner_size([740.0, 480.0]),
         ..Default::default()
     };
-    eframe::run_native("NovaHub", opts, Box::new(move |cc| Ok(Box::new(NovaHub::new(cc, page)))))
+    eframe::run_native("WinRust Settings", opts, Box::new(move |cc| Ok(Box::new(NovaHub::new(cc, page)))))
 }

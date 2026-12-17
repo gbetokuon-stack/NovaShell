@@ -126,6 +126,7 @@ struct NovaFiles {
     show_hidden: bool,
     show_preview: bool,
     editing_path: Option<String>,
+    focus_path: bool,
     renaming: Option<(PathBuf, String)>,
     new_folder: Option<String>,
     clip: Option<Clip>,
@@ -159,6 +160,7 @@ impl NovaFiles {
             show_hidden: false,
             show_preview: true,
             editing_path: None,
+            focus_path: false,
             renaming: None,
             new_folder: None,
             clip: None,
@@ -328,6 +330,7 @@ impl eframe::App for NovaFiles {
             }
             if i.consume_key(egui::Modifiers::CTRL, egui::Key::L) {
                 self.editing_path = Some(self.tabs[self.cur].path.to_string_lossy().to_string());
+                self.focus_path = true;
             }
             if i.consume_key(egui::Modifiers::NONE, egui::Key::F5) {
                 self.tabs[self.cur].reload();
@@ -427,27 +430,30 @@ impl eframe::App for NovaFiles {
                 let mut close = None;
                 for (i, t) in self.tabs.iter().enumerate() {
                     let sel = i == self.cur;
-                    let r = egui::Frame::NONE
+                    egui::Frame::NONE
                         .fill(if sel { p.bg_panel } else { egui::Color32::TRANSPARENT })
                         .corner_radius(egui::CornerRadius { nw: p.radius_md as u8, ne: p.radius_md as u8, sw: 0, se: 0 })
-                        .inner_margin(egui::Margin::symmetric(12, 7))
+                        .inner_margin(egui::Margin::symmetric(10, 6))
                         .show(ui, |ui| {
                             ui.horizontal(|ui| {
-                                ui.label(egui::RichText::new(glyph::FOLDER).color(if sel { p.accent } else { p.text_muted }));
-                                ui.label(egui::RichText::new(truncate(&t.title(), 22)).color(if sel { p.text_primary } else { p.text_secondary }));
-                                if self.tabs.len() > 1 && ui.add(egui::Button::new(egui::RichText::new(glyph::CLOSE).size(9.0)).frame(false)).clicked() {
+                                let label = format!("{}  {}", glyph::FOLDER, truncate(&t.title(), 22));
+                                let tab_btn = ui.add(
+                                    egui::Button::new(
+                                        egui::RichText::new(label).color(if sel { p.text_primary } else { p.text_secondary }),
+                                    )
+                                    .frame(false),
+                                );
+                                if tab_btn.clicked() {
+                                    self.cur = i;
+                                }
+                                if tab_btn.middle_clicked() && self.tabs.len() > 1 {
+                                    close = Some(i);
+                                }
+                                if self.tabs.len() > 1 && ui.add(egui::Button::new(egui::RichText::new(glyph::CLOSE).size(9.5)).frame(false)).clicked() {
                                     close = Some(i);
                                 }
                             });
-                        })
-                        .response
-                        .interact(egui::Sense::click());
-                    if r.clicked() {
-                        self.cur = i;
-                    }
-                    if r.middle_clicked() && self.tabs.len() > 1 {
-                        close = Some(i);
-                    }
+                        });
                 }
                 if ui.add(egui::Button::new(egui::RichText::new("+").size(16.0)).frame(false)).on_hover_text("Ctrl+T").clicked() {
                     let path = self.tabs[self.cur].path.clone();
@@ -497,9 +503,14 @@ impl eframe::App for NovaFiles {
                     ui.set_width(path_w - 16.0);
                     if let Some(edit) = &mut self.editing_path {
                         let r = ui.add(egui::TextEdit::singleline(edit).frame(false).desired_width(f32::INFINITY));
-                        r.request_focus();
-                        if r.lost_focus() {
-                            let target = PathBuf::from(edit.trim());
+                        if self.focus_path {
+                            r.request_focus();
+                            self.focus_path = false;
+                        }
+                        if ui.input(|i| i.key_pressed(egui::Key::Escape)) {
+                            self.editing_path = None;
+                        } else if r.lost_focus() {
+                            let target = listing::normalize_start_arg(edit);
                             let go = ui.input(|i| i.key_pressed(egui::Key::Enter));
                             self.editing_path = None;
                             if go && target.is_dir() {
@@ -510,7 +521,8 @@ impl eframe::App for NovaFiles {
                         let path = self.tabs[self.cur].path.clone();
                         let mut acc = PathBuf::new();
                         let mut target = None;
-                        let r = ui.horizontal(|ui| {
+                        let mut edit_clicked = false;
+                        ui.horizontal(|ui| {
                             ui.spacing_mut().item_spacing.x = 2.0;
                             for (n, comp) in path.components().enumerate() {
                                 acc.push(comp.as_os_str());
@@ -529,13 +541,15 @@ impl eframe::App for NovaFiles {
                                     target = Some(tgt);
                                 }
                             }
-                            ui.allocate_space(ui.available_size());
+                            if ui.allocate_response(ui.available_size(), egui::Sense::click()).clicked() {
+                                edit_clicked = true;
+                            }
                         });
-                        if r.response.interact(egui::Sense::click()).clicked() && target.is_none() {
-                            self.editing_path = Some(path.to_string_lossy().to_string());
-                        }
                         if let Some(t) = target {
                             self.tab().navigate(t);
+                        } else if edit_clicked {
+                            self.editing_path = Some(path.to_string_lossy().to_string());
+                            self.focus_path = true;
                         }
                     }
                 });
@@ -658,7 +672,8 @@ impl eframe::App for NovaFiles {
                             ui.label(egui::RichText::new(format!("{} {} / {}", format_bytes(d.free_bytes), tr(l, "trống", "free"), format_bytes(d.total_bytes))).size(10.5).color(p.text_muted));
                         })
                         .response
-                        .interact(egui::Sense::click());
+                        .interact(egui::Sense::click())
+                        .on_hover_cursor(egui::CursorIcon::PointingHand);
                     if r.clicked() {
                         self.tab().navigate(PathBuf::from(&d.root));
                     }
@@ -739,7 +754,7 @@ impl eframe::App for NovaFiles {
             let mut ctx_action: Option<(usize, &'static str)> = None;
             let mods = ui.input(|i| i.modifiers);
 
-            if self.view == View::List {
+            let scroll_rect = if self.view == View::List {
                 // Header
                 ui.horizontal(|ui| {
                     let w = ui.available_width();
@@ -784,7 +799,7 @@ impl eframe::App for NovaFiles {
                         }
                         handle_item_resp(&resp, i, mods, &mut clicked, &mut dbl, &mut ctx_action, l);
                     }
-                });
+                }).inner_rect
             } else {
                 let cell = egui::vec2(104.0, 104.0);
                 egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
@@ -810,11 +825,16 @@ impl eframe::App for NovaFiles {
                             handle_item_resp(&resp.on_hover_text(&it.name), i, mods, &mut clicked, &mut dbl, &mut ctx_action, l);
                         }
                     });
-                });
-            }
+                }).inner_rect
+            };
 
-            // Empty-space click clears selection
-            if ui.interact(ui.max_rect(), egui::Id::new("bg"), egui::Sense::click()).clicked() && clicked.is_none() {
+            // Empty-space click clears selection without stealing item/scrollbar clicks
+            if clicked.is_none()
+                && dbl.is_none()
+                && ctx_action.is_none()
+                && ui.rect_contains_pointer(scroll_rect)
+                && ui.input(|i| i.pointer.primary_clicked())
+            {
                 self.tab().selected.clear();
             }
 
@@ -972,19 +992,20 @@ fn side_item(ui: &mut egui::Ui, p: &Palette, g: &str, name: &str, sel: bool) -> 
         })
         .response
         .interact(egui::Sense::click())
+        .on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 fn main() -> eframe::Result<()> {
     let start = std::env::args()
         .nth(1)
-        .map(|a| PathBuf::from(a.trim_matches('"')))
+        .map(|a| listing::normalize_start_arg(&a))
         .filter(|p| p.exists())
         .map(|p| if p.is_file() { p.parent().map(Path::to_path_buf).unwrap_or(p) } else { p })
         .or_else(|| std::env::var_os("USERPROFILE").map(PathBuf::from))
         .unwrap_or_else(|| PathBuf::from("C:\\"));
     let opts = eframe::NativeOptions {
-        viewport: egui::ViewportBuilder::default().with_title("NovaFiles").with_inner_size([1180.0, 720.0]).with_min_inner_size([720.0, 420.0]),
+        viewport: egui::ViewportBuilder::default().with_title("Rust Explorer").with_inner_size([1180.0, 720.0]).with_min_inner_size([720.0, 420.0]),
         ..Default::default()
     };
-    eframe::run_native("NovaFiles", opts, Box::new(move |cc| Ok(Box::new(NovaFiles::new(cc, start)))))
+    eframe::run_native("Rust Explorer", opts, Box::new(move |cc| Ok(Box::new(NovaFiles::new(cc, start)))))
 }

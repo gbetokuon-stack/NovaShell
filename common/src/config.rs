@@ -24,16 +24,16 @@ impl NovaTheme {
 
     pub fn label(self, lang: Lang) -> &'static str {
         match (self, lang) {
-            (NovaTheme::Midnight, Lang::Vi) => "Than Chì (Graphite)",
-            (NovaTheme::Midnight, Lang::En) => "Graphite",
-            (NovaTheme::Glacier, Lang::Vi) => "Sáng Giấy (Alabaster)",
-            (NovaTheme::Glacier, Lang::En) => "Alabaster Light",
-            (NovaTheme::Aurora, Lang::Vi) => "Xám Bắc Âu (Nordic)",
-            (NovaTheme::Aurora, Lang::En) => "Nordic Slate",
-            (NovaTheme::Sakura, Lang::Vi) => "Gỗ Hồng (Rosewood)",
-            (NovaTheme::Sakura, Lang::En) => "Rosewood",
-            (NovaTheme::Matrix, Lang::Vi) => "Console Tối (Mono)",
-            (NovaTheme::Matrix, Lang::En) => "Phosphor Mono",
+            (NovaTheme::Midnight, Lang::Vi) => "WinRust Graphite",
+            (NovaTheme::Midnight, Lang::En) => "WinRust Graphite",
+            (NovaTheme::Glacier, Lang::Vi) => "Sáng Giấy (Road / Light)",
+            (NovaTheme::Glacier, Lang::En) => "Road / Light",
+            (NovaTheme::Aurora, Lang::Vi) => "Xanh Đêm (Dock Ink)",
+            (NovaTheme::Aurora, Lang::En) => "Dock Ink",
+            (NovaTheme::Sakura, Lang::Vi) => "Đỏ Ruby (Ruby)",
+            (NovaTheme::Sakura, Lang::En) => "Ruby",
+            (NovaTheme::Matrix, Lang::Vi) => "Terminal (Mono)",
+            (NovaTheme::Matrix, Lang::En) => "Terminal (Mono)",
         }
     }
 

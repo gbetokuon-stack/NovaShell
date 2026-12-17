@@ -1,6 +1,22 @@
 //! Pure natural comparison & truncation helpers for rust-explorer.
 
 use std::cmp::Ordering;
+use std::path::PathBuf;
+
+/// Normalizes a CLI start path argument on Windows.
+///
+/// Windows Shell `"%1"` on a drive root expands to `"C:\"`, where `\"` escapes the
+/// closing quote in `CommandLineToArgvW` and arrives as `C:"`. Normalizing trailing
+/// quotes and bare drive prefixes (`C:`) turns that back into `C:\`.
+pub fn normalize_start_arg(raw: &str) -> PathBuf {
+    let trimmed = raw.trim().trim_matches('"').trim();
+    let bytes = trimmed.as_bytes();
+    if bytes.len() == 2 && bytes[0].is_ascii_alphabetic() && bytes[1] == b':' {
+        PathBuf::from(format!("{trimmed}\\"))
+    } else {
+        PathBuf::from(trimmed)
+    }
+}
 
 /// Natural ordering: "file2" < "file10".
 pub fn natural_cmp(a: &str, b: &str) -> Ordering {
@@ -49,5 +65,12 @@ mod tests {
     fn natural_order_places_2_before_10() {
         assert_eq!(natural_cmp("file2.txt", "file10.txt"), Ordering::Less);
         assert_eq!(natural_cmp("a002", "a2"), Ordering::Equal);
+    }
+
+    #[test]
+    fn normalize_drive_root_from_shell_quote_escape() {
+        assert_eq!(normalize_start_arg("C:\""), PathBuf::from("C:\\"));
+        assert_eq!(normalize_start_arg("D:"), PathBuf::from("D:\\"));
+        assert_eq!(normalize_start_arg("  \"E:\\Data\"  "), PathBuf::from("E:\\Data"));
     }
 }
