@@ -11,7 +11,7 @@ use novashell_common::{
     config::tr,
     eval::{eval_expr, format_calc},
     icons::glyph,
-    win32,
+    sys_defaults, win32,
 };
 use std::sync::{
     Arc,
@@ -43,11 +43,16 @@ fn show_hwnd(visible: bool) {
 #[derive(Clone)]
 enum Action {
     Launch(String),
+    LaunchAdmin(String, Option<&'static str>),
     OpenFolder(String),
     Copy(String),
     Web(String),
     Lock,
     Command(&'static str, Option<&'static str>),
+    ToggleAutoTheme,
+    ToggleFilesDefault,
+    ToggleTaskbarReplace,
+    RestoreDefaults,
 }
 
 #[derive(Clone)]
@@ -101,15 +106,35 @@ impl Launcher {
     fn builtin_commands(&self) -> Vec<(String, &'static str, &'static str, Action)> {
         let l = self.cfg.lang;
         vec![
+            (tr(l, "Cài đặt hệ thống & Mặc định (NovaHub)", "System Settings & Defaults (NovaHub)").into(), glyph::SHIELD, "setting settings system defaults mac dinh he thong auto", Action::Command("novahub.exe", Some("--page defaults"))),
+            (tr(l, "Cài đặt Giao diện & Theme (NovaHub)", "Appearance & Theme Settings (NovaHub)").into(), glyph::PICTURES, "settings appearance theme giao dien mau", Action::Command("novahub.exe", Some("--page appearance"))),
+            (tr(l, "Cài đặt Thanh Dock & Auto-start (NovaHub)", "Dock & Autostart Settings (NovaHub)").into(), glyph::APPS, "settings dock bar autostart auto", Action::Command("novahub.exe", Some("--page dock"))),
+            (tr(l, "Cài đặt Chỉ mục tìm kiếm (NovaHub)", "Search Index Settings (NovaHub)").into(), glyph::SEARCH, "settings search index loai tru", Action::Command("novahub.exe", Some("--page search"))),
+            (tr(l, "Áp dụng toàn bộ mặc định NovaShell (UAC)", "Apply All NovaShell Defaults (UAC)").into(), glyph::SHIELD, "apply defaults auto set default mac dinh tat ca uac", Action::LaunchAdmin("novasetup.exe".into(), Some("--set-defaults-admin"))),
+            (tr(l, "Bật/Tắt NovaFiles mở thư mục mặc định", "Toggle NovaFiles Default Folder Handler").into(), glyph::FOLDER, "default folder explorer novafiles mac dinh thu muc", Action::ToggleFilesDefault),
+            (tr(l, "Bật/Tắt NovaBar thay thế Taskbar Windows", "Toggle NovaBar Taskbar Replacement").into(), glyph::APPS, "taskbar novabar replace dock mac dinh", Action::ToggleTaskbarReplace),
+            (tr(l, "Đặt NovaTask thay Task Manager (UAC)", "Set NovaTask as Task Manager (UAC)").into(), glyph::CHART, "taskmgr task manager ctrl shift esc novatask uac", Action::LaunchAdmin("novasetup.exe".into(), Some("--set-taskmgr-admin"))),
+            (tr(l, "Bật/Tắt Auto Theme theo Windows (Sáng/Tối)", "Toggle Auto-Follow Windows Light/Dark Theme").into(), glyph::SPARKLE, "auto theme dark light windows sang toi", Action::ToggleAutoTheme),
+            (tr(l, "Khôi phục toàn bộ mặc định Windows", "Restore All Windows Defaults").into(), glyph::REFRESH, "restore rollback default windows khoi phuc", Action::RestoreDefaults),
             (tr(l, "Khóa máy", "Lock PC").into(), glyph::LOCK, "lock khoa", Action::Lock),
             (tr(l, "NovaFiles — Quản lý tệp", "NovaFiles — File manager").into(), glyph::FOLDER, "files explorer tep", Action::Command("novafiles.exe", None)),
             (tr(l, "NovaTask — Quản lý tiến trình", "NovaTask — Task manager").into(), glyph::CHART, "task process tien trinh", Action::Command("novatask.exe", None)),
             (tr(l, "NovaClean — Dọn ổ đĩa", "NovaClean — Disk cleaner").into(), glyph::CLEAN, "clean disk don rac", Action::Command("novaclean.exe", None)),
-            (tr(l, "NovaHub — Cài đặt", "NovaHub — Settings").into(), glyph::SETTINGS, "hub settings cai dat", Action::Command("novahub.exe", None)),
             (tr(l, "Terminal", "Terminal").into(), glyph::TERMINAL, "terminal cmd powershell wt", Action::Command("wt.exe", None)),
+            (tr(l, "Hệ thống Windows: Cài đặt (Settings)", "Windows System Settings").into(), glyph::SETTINGS, "windows system settings he thong cai dat", Action::Launch("ms-settings:".into())),
+            (tr(l, "Hệ thống Windows: Màn hình (Display)", "Windows Display Settings").into(), glyph::DESKTOP, "windows display man hinh screen resolution", Action::Launch("ms-settings:display".into())),
+            (tr(l, "Hệ thống Windows: Âm thanh (Sound)", "Windows Sound Settings").into(), glyph::VOLUME, "windows sound audio am thanh loa", Action::Launch("ms-settings:sound".into())),
+            (tr(l, "Hệ thống Windows: Mạng & Wi-Fi", "Windows Network & Wi-Fi").into(), glyph::WIFI, "windows network wifi internet mang", Action::Launch("ms-settings:network-wifi".into())),
+            (tr(l, "Hệ thống Windows: Bluetooth", "Windows Bluetooth Settings").into(), glyph::SETTINGS, "windows bluetooth thiet bi", Action::Launch("ms-settings:bluetooth".into())),
+            (tr(l, "Hệ thống Windows: Ứng dụng (Apps)", "Windows Installed Apps").into(), glyph::APPS, "windows apps ung dung go cai dat", Action::Launch("ms-settings:appsfeatures".into())),
+            (tr(l, "Hệ thống Windows: Lưu trữ (Storage)", "Windows Storage Settings").into(), glyph::DRIVE, "windows storage o dia luu tru", Action::Launch("ms-settings:storagesense".into())),
+            (tr(l, "Hệ thống Windows: Windows Update", "Windows Update").into(), glyph::REFRESH, "windows update cap nhat", Action::Launch("ms-settings:windowsupdate".into())),
+            (tr(l, "Device Manager (Trình quản lý thiết bị)", "Device Manager").into(), glyph::SETTINGS, "device manager devmgmt driver thiet bi", Action::Launch("devmgmt.msc".into())),
+            (tr(l, "Disk Management (Quản lý phân vùng)", "Disk Management").into(), glyph::DRIVE, "disk management diskmgmt phan vung", Action::Launch("diskmgmt.msc".into())),
+            (tr(l, "Registry Editor", "Registry Editor").into(), glyph::SHIELD, "regedit registry he thong", Action::Launch("regedit.exe".into())),
+            (tr(l, "System Properties (Biến môi trường)", "System Properties & Env Vars").into(), glyph::SETTINGS, "sysdm env environment bien moi truong", Action::Launch("sysdm.cpl".into())),
             (tr(l, "Khởi động lại", "Restart").into(), glyph::POWER, "restart reboot khoi dong", Action::Command("shutdown.exe", Some("/r /t 5"))),
             (tr(l, "Tắt máy", "Shut down").into(), glyph::POWER, "shutdown tat may", Action::Command("shutdown.exe", Some("/s /t 5"))),
-            (tr(l, "Cài đặt Windows", "Windows Settings").into(), glyph::SETTINGS, "windows settings", Action::Launch("ms-settings:".into())),
         ]
     }
 
@@ -169,8 +194,14 @@ impl Launcher {
 
     fn run(&mut self, idx: usize, ctx: &egui::Context, admin: bool) {
         let Some(hit) = self.hits.get(idx).cloned() else { return };
+        let dir = sys_defaults::installed_exe_dir();
         let res = match &hit.action {
             Action::Launch(p) => win32::open_shell(p, None, admin),
+            Action::LaunchAdmin(exe, args) => {
+                let target = dir.join(exe);
+                let path = if target.exists() { target.to_string_lossy().to_string() } else { exe.clone() };
+                win32::open_shell(&path, *args, true)
+            }
             Action::OpenFolder(p) => win32::open_sib_exe("novafiles.exe", Some(&format!("\"{p}\""))),
             Action::Copy(s) => {
                 ctx.copy_text(s.clone());
@@ -185,6 +216,33 @@ impl Launcher {
                 Ok(())
             }
             Action::Command(exe, args) => win32::open_sib_exe(exe, *args),
+            Action::ToggleAutoTheme => {
+                self.cfg.auto_follow_windows_theme = !self.cfg.auto_follow_windows_theme;
+                let _ = self.cfg.save();
+                self.pal = Palette::from_config(&self.cfg);
+                apply_novashell_style(ctx, &self.pal);
+                Ok(())
+            }
+            Action::ToggleFilesDefault => {
+                let st = sys_defaults::query_status();
+                sys_defaults::set_files_default(&dir, !st.files_default)
+            }
+            Action::ToggleTaskbarReplace => {
+                let st = sys_defaults::query_status();
+                let _ = sys_defaults::set_autostart(&dir, !st.taskbar_replaced, true);
+                let r = sys_defaults::set_taskbar_replacement(!st.taskbar_replaced);
+                if !st.taskbar_replaced {
+                    let _ = win32::open_sib_exe("novabar.exe", None);
+                }
+                r
+            }
+            Action::RestoreDefaults => {
+                let _ = sys_defaults::restore_all_defaults();
+                if !win32::is_elevated() && sys_defaults::query_status().taskmgr_default {
+                    let _ = win32::open_shell(&dir.join("novasetup.exe").to_string_lossy(), Some("--restore-defaults-admin"), true);
+                }
+                Ok(())
+            }
         };
         if res.is_ok() {
             self.index.record_launch(&hit.title);
@@ -247,15 +305,21 @@ impl eframe::App for Launcher {
         let p = self.pal;
 
         // Keyboard
-        let (up, down, enter, esc, shift) = ctx.input(|i| {
+        let (up, down, enter, esc, shift, open_settings) = ctx.input(|i| {
             (
                 i.key_pressed(egui::Key::ArrowUp),
                 i.key_pressed(egui::Key::ArrowDown) || (i.key_pressed(egui::Key::Tab) && !i.modifiers.shift),
                 i.key_pressed(egui::Key::Enter),
                 i.key_pressed(egui::Key::Escape),
                 i.modifiers.ctrl && i.modifiers.shift,
+                i.modifiers.ctrl && i.key_pressed(egui::Key::Comma),
             )
         });
+        if open_settings {
+            let _ = win32::open_sib_exe("novahub.exe", Some("--page defaults"));
+            self.hide();
+            return;
+        }
         if esc {
             self.hide();
             return;
@@ -314,6 +378,14 @@ impl eframe::App for Launcher {
                             }
                             let (n, ready) = self.index.stats();
                             ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                if ui.add(egui::Button::new(egui::RichText::new(glyph::SETTINGS).size(15.0).color(p.text_secondary)).frame(false))
+                                    .on_hover_text(tr(self.cfg.lang, "Mở thẳng Cài đặt hệ thống (Ctrl+,)", "Open System Settings (Ctrl+,)"))
+                                    .on_hover_cursor(egui::CursorIcon::PointingHand)
+                                    .clicked()
+                                {
+                                    let _ = win32::open_sib_exe("novahub.exe", Some("--page defaults"));
+                                    self.hide();
+                                }
                                 let label = if ready {
                                     format!("{n}")
                                 } else {
@@ -441,7 +513,7 @@ impl eframe::App for Launcher {
                     .inner_margin(egui::Margin::symmetric(14, 6))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new(tr(self.cfg.lang, "↑↓ Chọn   ↵ Mở   Ctrl+Shift+↵ Admin   Esc Đóng", "↑↓ Navigate   ↵ Open   Ctrl+Shift+↵ Admin   Esc Close")).size(11.0).color(p.text_muted));
+                            ui.label(egui::RichText::new(tr(self.cfg.lang, "↑↓ Chọn   ↵ Mở   Ctrl+, Cài đặt hệ thống   Esc Đóng", "↑↓ Navigate   ↵ Open   Ctrl+, System Settings   Esc Close")).size(11.0).color(p.text_muted));
                         });
                     });
             });

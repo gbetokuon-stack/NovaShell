@@ -426,3 +426,57 @@ pub fn lock_workstation() {
         windows_sys::Win32::System::Shutdown::LockWorkStation();
     }
 }
+
+/// Checks Windows Personalize `AppsUseLightTheme` (false = dark mode, true = light mode).
+pub fn windows_uses_light_theme() -> bool {
+    use windows_sys::Win32::System::Registry::*;
+    unsafe {
+        let mut key: HKEY = ptr::null_mut();
+        let sub = to_wide("Software\\Microsoft\\Windows\\CurrentVersion\\Themes\\Personalize");
+        if RegOpenKeyExW(HKEY_CURRENT_USER, sub.as_ptr(), 0, KEY_READ, &mut key) != ERROR_SUCCESS {
+            return false;
+        }
+        let mut val = 0u32;
+        let mut sz = 4u32;
+        let mut ty = 0u32;
+        let rc = RegQueryValueExW(
+            key,
+            to_wide("AppsUseLightTheme").as_ptr(),
+            ptr::null(),
+            &mut ty,
+            &mut val as *mut _ as *mut u8,
+            &mut sz,
+        );
+        RegCloseKey(key);
+        rc == ERROR_SUCCESS && ty == REG_DWORD && val != 0
+    }
+}
+
+/// Fast Toolhelp32 check whether any process matching `exe_name` (case-insensitive) is currently running.
+pub fn is_process_running(exe_name: &str) -> bool {
+    use windows_sys::Win32::System::Diagnostics::ToolHelp::*;
+    unsafe {
+        let snap = CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+        if snap == INVALID_HANDLE_VALUE {
+            return false;
+        }
+        let mut entry: PROCESSENTRY32W = std::mem::zeroed();
+        entry.dwSize = std::mem::size_of::<PROCESSENTRY32W>() as u32;
+        let mut found = false;
+        if Process32FirstW(snap, &mut entry) != 0 {
+            loop {
+                let len = entry.szExeFile.iter().position(|&c| c == 0).unwrap_or(entry.szExeFile.len());
+                let name = String::from_utf16_lossy(&entry.szExeFile[..len]);
+                if name.eq_ignore_ascii_case(exe_name) {
+                    found = true;
+                    break;
+                }
+                if Process32NextW(snap, &mut entry) == 0 {
+                    break;
+                }
+            }
+        }
+        CloseHandle(snap);
+        found
+    }
+}

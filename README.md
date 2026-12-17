@@ -39,7 +39,7 @@
 
 ## Keyboard Shortcuts
 
-- **`Alt + Space`** (`NovaLaunch`): Toggle launcher, `↑`/`↓` or `Tab` navigate, `Enter` open, `Ctrl+Shift+Enter` run as admin, `Alt+1..9` quick launch, `Esc` hide.
+- **`Alt + Space`** (`NovaLaunch`): Toggle launcher, `↑`/`↓` or `Tab` navigate, `Enter` open, `Ctrl+,` or gear icon jumps straight to System Settings/Defaults, `Ctrl+Shift+Enter` run as admin, `Alt+1..9` quick launch, `Esc` hide.
 - **`NovaFiles`**: `Ctrl+T` new tab, `Ctrl+W` close tab, `Ctrl+L` edit path, `Alt+Left`/`Alt+Right` or mouse back/forward, `F2` rename, `Del` Recycle Bin, `Ctrl+C/X/V/A`, `F5` refresh.
 - **`NovaTask`**: `Del` end selected process (with confirmation).
 
@@ -78,7 +78,8 @@ Install silently or via GUI:
 # GUI installer (Install / Try without installing / Uninstall & Rollback)
 .\target\release\novasetup.exe
 
-# CLI install, apply system defaults, or full restore
+# CLI install, full auto setup, apply system defaults, or full restore
+.\target\release\novasetup.exe --auto                  # install + autostart + system defaults + UAC prompt + launch
 .\target\release\novasetup.exe --install --set-defaults
 .\target\release\novasetup.exe --set-defaults-admin   # elevates to also redirect taskmgr.exe (Ctrl+Shift+Esc)
 .\target\release\novasetup.exe --restore-defaults

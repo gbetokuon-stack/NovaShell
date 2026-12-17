@@ -34,7 +34,18 @@ pub struct Palette {
 
 impl Palette {
     pub fn from_config(cfg: &AppConfig) -> Self {
-        let mut p = Self::for_theme(cfg.theme);
+        let effective = if cfg.auto_follow_windows_theme {
+            if crate::win32::windows_uses_light_theme() {
+                NovaTheme::Glacier
+            } else if cfg.theme.is_light() {
+                NovaTheme::Midnight
+            } else {
+                cfg.theme
+            }
+        } else {
+            cfg.theme
+        };
+        let mut p = Self::for_theme(effective);
         if let Some([r, g, b]) = cfg.custom_accent_rgb {
             p.accent = Color32::from_rgb(r, g, b);
             p.accent_soft = Color32::from_rgba_unmultiplied(r, g, b, if p.is_light { 24 } else { 32 });

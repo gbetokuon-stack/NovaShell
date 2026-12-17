@@ -99,6 +99,7 @@ struct NovaBar {
     cpu: f32,
     ram: f32,
     last_sys: Instant,
+    last_watchdog: Instant,
     icons: IconCache,
     last_size: egui::Vec2,
     _taskbar: win32::TaskbarGuard,
@@ -134,6 +135,7 @@ impl NovaBar {
             cpu: 0.0,
             ram: 0.0,
             last_sys: Instant::now() - Duration::from_secs(5),
+            last_watchdog: Instant::now(),
             icons: IconCache::default(),
             last_size: egui::Vec2::ZERO,
             show_power_menu: false,
@@ -212,6 +214,19 @@ impl eframe::App for NovaBar {
             let total = self.sys.total_memory().max(1) as f32;
             self.ram = self.sys.used_memory() as f32 / total * 100.0;
             self.last_sys = Instant::now();
+            if self.cfg.auto_follow_windows_theme {
+                let np = Palette::from_config(&self.cfg);
+                if np.is_light != self.pal.is_light {
+                    self.pal = np;
+                    apply_novashell_style(ctx, &self.pal);
+                }
+            }
+        }
+        if self.cfg.auto_keep_launcher_alive && self.last_watchdog.elapsed() > Duration::from_secs(6) {
+            self.last_watchdog = Instant::now();
+            if !win32::is_process_running("novalaunch.exe") {
+                let _ = win32::open_sib_exe("novalaunch.exe", Some("--background"));
+            }
         }
         ctx.request_repaint_after(Duration::from_secs(1));
 

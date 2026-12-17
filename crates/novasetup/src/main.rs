@@ -310,6 +310,18 @@ impl eframe::App for NovaSetup {
 
 fn main() -> eframe::Result<()> {
     let args: Vec<String> = std::env::args().collect();
+    if args.iter().any(|a| a == "--auto") {
+        let dir = default_install_dir();
+        let no_launch = args.iter().any(|a| a == "--no-launch");
+        let log = install_suite(&dir, &[true; 6], true, true, !no_launch);
+        if !win32::is_elevated() && !args.iter().any(|a| a == "--no-uac") {
+            let _ = win32::open_shell(&dir.join("novasetup.exe").to_string_lossy(), Some("--set-taskmgr-admin"), true);
+        }
+        if log.iter().any(|l| l.starts_with("ERR")) {
+            std::process::exit(1);
+        }
+        return Ok(());
+    }
     if args.iter().any(|a| a == "--install") {
         let no_launch = args.iter().any(|a| a == "--no-launch");
         let no_autostart = args.iter().any(|a| a == "--no-autostart");

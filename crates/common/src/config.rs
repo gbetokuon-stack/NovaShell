@@ -92,6 +92,8 @@ pub struct AppConfig {
     pub hide_windows_taskbar: bool,
     pub enable_mica_backdrop: bool,
     pub launcher_hotkey_alt_space: bool,
+    pub auto_follow_windows_theme: bool,
+    pub auto_keep_launcher_alive: bool,
     pub search_exclude: Vec<String>,
     pub pinned_apps: Vec<PinnedApp>,
     pub custom_accent_rgb: Option<[u8; 3]>,
@@ -113,6 +115,8 @@ impl Default for AppConfig {
             hide_windows_taskbar: false,
             enable_mica_backdrop: true,
             launcher_hotkey_alt_space: true,
+            auto_follow_windows_theme: false,
+            auto_keep_launcher_alive: true,
             search_exclude: ["node_modules", ".git", "target", "$Recycle.Bin", "WinSxS"]
                 .iter()
                 .map(|s| s.to_string())

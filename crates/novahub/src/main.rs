@@ -39,7 +39,7 @@ struct NovaHub {
 }
 
 impl NovaHub {
-    fn new(cc: &eframe::CreationContext<'_>) -> Self {
+    fn new(cc: &eframe::CreationContext<'_>, page: Page) -> Self {
         let cfg = AppConfig::load();
         let pal = Palette::from_config(&cfg);
         configure_fonts(&cc.egui_ctx);
@@ -54,7 +54,7 @@ impl NovaHub {
         Self {
             cfg,
             pal,
-            page: Page::Hub,
+            page,
             sys,
             last_sys: Instant::now(),
             drives: win32::list_drives(),
@@ -278,7 +278,9 @@ impl NovaHub {
                         changed = true;
                     }
                 });
-                if ui.checkbox(&mut self.cfg.enable_mica_backdrop, tr(l, "Hiệu ứng kính Acrylic/Mica Windows 11 (khởi động lại cửa sổ để áp dụng)", "Windows 11 Acrylic/Mica backdrop (reopen windows to apply)")).changed() {
+                if ui.checkbox(&mut self.cfg.enable_mica_backdrop, tr(l, "Hiệu ứng kính Acrylic/Mica Windows 11 (khởi động lại cửa sổ để áp dụng)", "Windows 11 Acrylic/Mica backdrop (reopen windows to apply)")).changed()
+                    || ui.checkbox(&mut self.cfg.auto_follow_windows_theme, tr(l, "Tự động đổi Sáng / Tối theo Windows (Auto Theme)", "Auto-follow Windows Light / Dark mode")).changed()
+                {
                     changed = true;
                 }
             });
@@ -337,6 +339,9 @@ impl NovaHub {
                 {
                     let _ = sys_defaults::set_autostart(&sys_defaults::installed_exe_dir(), self.autostart_bar, self.autostart_launch);
                     self.def_status = sys_defaults::query_status();
+                }
+                if ui.checkbox(&mut self.cfg.auto_keep_launcher_alive, tr(l, "Auto-Watchdog: NovaBar tự bật lại NovaLaunch nền nếu bị tắt", "Auto-Watchdog: NovaBar keeps NovaLaunch resident alive")).changed() {
+                    changed = true;
                 }
             });
 
@@ -445,9 +450,10 @@ impl NovaHub {
                             let _ = win32::open_sib_exe("novalaunch.exe", Some("--background"));
                             self.set_status(log.join(" · "));
                         } else {
-                            let _ = win32::open_sib_exe("novasetup.exe", Some("--set-defaults-admin"));
+                            let _ = win32::open_shell(&exe_dir.join("novasetup.exe").to_string_lossy(), Some("--set-defaults-admin"), true);
                             let log = sys_defaults::apply_user_defaults(&exe_dir);
                             self.cfg = AppConfig::load();
+                            self.save_cfg(ctx);
                             self.def_status = sys_defaults::query_status();
                             self.set_status(log.join(" · "));
                         }
@@ -455,7 +461,7 @@ impl NovaHub {
                     if ui.button(tr(l, "Khôi phục Windows", "Restore Windows")).clicked() {
                         let log = sys_defaults::restore_all_defaults();
                         if !win32::is_elevated() && self.def_status.taskmgr_default {
-                            let _ = win32::open_sib_exe("novasetup.exe", Some("--restore-defaults-admin"));
+                            let _ = win32::open_shell(&exe_dir.join("novasetup.exe").to_string_lossy(), Some("--restore-defaults-admin"), true);
                         }
                         self.cfg = AppConfig::load();
                         self.save_cfg(ctx);
@@ -614,7 +620,33 @@ impl eframe::App for NovaHub {
     }
 }
 
+fn parse_start_page() -> Page {
+    let mut args = std::env::args().skip(1);
+    while let Some(a) = args.next() {
+        if let Some(p) = a.strip_prefix("--page=") {
+            return match_page(p);
+        }
+        if a == "--page" {
+            if let Some(p) = args.next() {
+                return match_page(&p);
+            }
+        }
+    }
+    Page::Hub
+}
+
+fn match_page(s: &str) -> Page {
+    match s.to_ascii_lowercase().as_str() {
+        "defaults" | "system" | "auto" => Page::Defaults,
+        "appearance" | "theme" => Page::Appearance,
+        "dock" | "bar" => Page::Dock,
+        "search" | "index" => Page::Search,
+        _ => Page::Hub,
+    }
+}
+
 fn main() -> eframe::Result<()> {
+    let page = parse_start_page();
     let opts = eframe::NativeOptions {
         viewport: egui::ViewportBuilder::default()
             .with_title("NovaHub")
@@ -622,5 +654,5 @@ fn main() -> eframe::Result<()> {
             .with_min_inner_size([740.0, 480.0]),
         ..Default::default()
     };
-    eframe::run_native("NovaHub", opts, Box::new(|cc| Ok(Box::new(NovaHub::new(cc)))))
+    eframe::run_native("NovaHub", opts, Box::new(move |cc| Ok(Box::new(NovaHub::new(cc, page)))))
 }
