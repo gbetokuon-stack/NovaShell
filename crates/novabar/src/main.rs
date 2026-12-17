@@ -7,7 +7,7 @@ use novashell_common::{
     config::tr,
     icons::glyph,
     native_icon::{self, IconCache},
-    theme::draw_progress_bar,
+    theme::format_bytes,
     win32::{self, WindowInfo},
 };
 use std::sync::{
@@ -229,15 +229,15 @@ impl eframe::App for NovaBar {
         let frame = egui::Frame::NONE
             .fill(p.bg_window)
             .stroke(egui::Stroke::new(1.0_f32, p.border_strong))
-            .corner_radius(if island { (self.cfg.dock_height / 2.0) as u8 } else { 0 })
-            .inner_margin(egui::Margin::symmetric(10, 5));
+            .corner_radius(if island { 12 } else { 0 })
+            .inner_margin(egui::Margin::symmetric(10, 4));
 
         let lang = self.cfg.lang;
         egui::CentralPanel::default().frame(frame).show(ctx, |ui| {
             ui.horizontal_centered(|ui| {
                 ui.spacing_mut().item_spacing.x = 4.0;
                 // Start / launcher
-                if self.app_button(ui, None, glyph::SPARKLE, false, false, "NovaLaunch (Alt+Space)").clicked() {
+                if self.app_button(ui, None, glyph::APPS, false, false, "NovaLaunch (Alt+Space)").clicked() {
                     let _ = win32::open_sib_exe("novalaunch.exe", None);
                 }
                 ui.add(egui::Separator::default().vertical().spacing(8.0));
@@ -296,29 +296,26 @@ impl eframe::App for NovaBar {
                     let now = local_time();
                     ui.vertical(|ui| {
                         ui.spacing_mut().item_spacing.y = 0.0;
-                        ui.label(egui::RichText::new(format!("{:02}:{:02}", now.0, now.1)).size(14.0).strong().color(p.text_primary));
-                        ui.label(egui::RichText::new(format!("{:02}/{:02}/{}", now.2, now.3, now.4)).size(10.5).color(p.text_muted));
+                        ui.label(egui::RichText::new(format!("{:02}:{:02}", now.0, now.1)).monospace().size(13.0).strong().color(p.text_primary));
+                        ui.label(egui::RichText::new(format!("{:02}/{:02}", now.2, now.3)).monospace().size(10.0).color(p.text_muted));
                     });
                     if self.cfg.show_cpu_ram_pill {
                         let stats = egui::Frame::NONE
                             .fill(p.bg_card)
-                            .corner_radius(p.radius_md as u8)
-                            .inner_margin(egui::Margin::symmetric(8, 3))
+                            .stroke(egui::Stroke::new(1.0_f32, p.border))
+                            .corner_radius(p.radius_sm as u8)
+                            .inner_margin(egui::Margin::symmetric(8, 4))
                             .show(ui, |ui| {
-                                ui.set_width(96.0);
-                                ui.spacing_mut().item_spacing.y = 2.0;
-                                ui.vertical(|ui| {
-                                    for (label, v, c) in [("CPU", self.cpu, p.chart_a), ("RAM", self.ram, p.chart_c)] {
-                                        ui.horizontal(|ui| {
-                                            ui.label(egui::RichText::new(label).size(9.5).color(p.text_muted));
-                                            draw_progress_bar(ui, &p, v / 100.0, if v > 85.0 { p.danger } else { c }, 5.0);
-                                        });
-                                    }
+                                ui.horizontal(|ui| {
+                                    ui.spacing_mut().item_spacing.x = 6.0;
+                                    ui.label(egui::RichText::new(format!("CPU {:>2.0}%", self.cpu)).monospace().size(11.0).color(if self.cpu > 85.0 { p.danger } else { p.text_secondary }));
+                                    ui.label(egui::RichText::new("·").size(11.0).color(p.text_muted));
+                                    ui.label(egui::RichText::new(format!("RAM {:>2.0}%", self.ram)).monospace().size(11.0).color(if self.ram > 85.0 { p.warning } else { p.text_secondary }));
                                 });
                             })
                             .response
                             .interact(egui::Sense::click());
-                        if stats.on_hover_text(format!("CPU {:.0}% · RAM {:.0}%", self.cpu, self.ram)).clicked() {
+                        if stats.on_hover_text(format!("CPU {:.0}% · RAM {:.0}% ({})", self.cpu, self.ram, format_bytes(self.sys.used_memory()))).clicked() {
                             let _ = win32::open_sib_exe("novatask.exe", None);
                         }
                     }

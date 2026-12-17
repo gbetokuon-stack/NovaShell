@@ -37,138 +37,148 @@ impl Palette {
         let mut p = Self::for_theme(cfg.theme);
         if let Some([r, g, b]) = cfg.custom_accent_rgb {
             p.accent = Color32::from_rgb(r, g, b);
-            p.accent_soft = Color32::from_rgba_unmultiplied(r, g, b, 38);
+            p.accent_soft = Color32::from_rgba_unmultiplied(r, g, b, if p.is_light { 24 } else { 32 });
+            p.accent_text = if (r as u32 * 299 + g as u32 * 587 + b as u32 * 114) > 155_000 {
+                Color32::from_rgb(15, 17, 21)
+            } else {
+                Color32::WHITE
+            };
         }
         p
     }
 
     pub fn for_theme(theme: NovaTheme) -> Self {
         match theme {
+            // Graphite: neutral architectural zinc/charcoal (Linear / Win11 Dark), high contrast, zero neon bloat
             NovaTheme::Midnight => Self {
-                bg_window: Color32::from_rgba_unmultiplied(15, 18, 26, 236),
-                bg_panel: Color32::from_rgba_unmultiplied(22, 26, 37, 230),
-                bg_card: Color32::from_rgba_unmultiplied(31, 36, 50, 215),
-                bg_card_hover: Color32::from_rgba_unmultiplied(43, 50, 69, 230),
-                bg_input: Color32::from_rgba_unmultiplied(13, 16, 23, 240),
-                border: Color32::from_rgba_unmultiplied(255, 255, 255, 22),
-                border_strong: Color32::from_rgba_unmultiplied(255, 255, 255, 45),
-                text_primary: Color32::from_rgb(241, 245, 249),
-                text_secondary: Color32::from_rgb(176, 187, 206),
-                text_muted: Color32::from_rgb(112, 124, 146),
-                accent: Color32::from_rgb(94, 155, 255),
-                accent_soft: Color32::from_rgba_unmultiplied(94, 155, 255, 42),
+                bg_window: Color32::from_rgb(20, 21, 24),
+                bg_panel: Color32::from_rgb(26, 27, 31),
+                bg_card: Color32::from_rgb(33, 35, 40),
+                bg_card_hover: Color32::from_rgb(42, 44, 51),
+                bg_input: Color32::from_rgb(15, 16, 19),
+                border: Color32::from_rgb(46, 48, 56),
+                border_strong: Color32::from_rgb(66, 69, 80),
+                text_primary: Color32::from_rgb(240, 241, 244),
+                text_secondary: Color32::from_rgb(174, 178, 188),
+                text_muted: Color32::from_rgb(115, 120, 132),
+                accent: Color32::from_rgb(76, 141, 246),
+                accent_soft: Color32::from_rgba_unmultiplied(76, 141, 246, 30),
                 accent_text: Color32::WHITE,
-                success: Color32::from_rgb(52, 211, 153),
-                warning: Color32::from_rgb(251, 191, 36),
-                danger: Color32::from_rgb(248, 113, 113),
-                chart_a: Color32::from_rgb(94, 155, 255),
-                chart_b: Color32::from_rgb(52, 211, 153),
-                chart_c: Color32::from_rgb(167, 139, 250),
-                chart_d: Color32::from_rgb(251, 191, 36),
-                radius_sm: 6.0,
-                radius_md: 10.0,
-                radius_lg: 14.0,
+                success: Color32::from_rgb(62, 184, 125),
+                warning: Color32::from_rgb(229, 169, 60),
+                danger: Color32::from_rgb(224, 92, 92),
+                chart_a: Color32::from_rgb(76, 141, 246),
+                chart_b: Color32::from_rgb(62, 184, 125),
+                chart_c: Color32::from_rgb(138, 148, 184),
+                chart_d: Color32::from_rgb(218, 160, 68),
+                radius_sm: 5.0,
+                radius_md: 8.0,
+                radius_lg: 10.0,
                 is_light: false,
             },
+            // Alabaster Light: crisp Swiss paper + Windows 11 light surface separation
             NovaTheme::Glacier => Self {
-                bg_window: Color32::from_rgba_unmultiplied(243, 246, 251, 242),
-                bg_panel: Color32::from_rgba_unmultiplied(250, 251, 254, 240),
-                bg_card: Color32::from_rgba_unmultiplied(255, 255, 255, 235),
-                bg_card_hover: Color32::from_rgba_unmultiplied(236, 242, 252, 245),
+                bg_window: Color32::from_rgb(243, 244, 246),
+                bg_panel: Color32::from_rgb(249, 249, 251),
+                bg_card: Color32::from_rgb(255, 255, 255),
+                bg_card_hover: Color32::from_rgb(237, 239, 243),
                 bg_input: Color32::from_rgb(255, 255, 255),
-                border: Color32::from_rgba_unmultiplied(15, 23, 42, 22),
-                border_strong: Color32::from_rgba_unmultiplied(15, 23, 42, 48),
-                text_primary: Color32::from_rgb(15, 23, 42),
-                text_secondary: Color32::from_rgb(71, 85, 105),
-                text_muted: Color32::from_rgb(120, 134, 154),
+                border: Color32::from_rgb(224, 226, 231),
+                border_strong: Color32::from_rgb(196, 200, 208),
+                text_primary: Color32::from_rgb(20, 22, 26),
+                text_secondary: Color32::from_rgb(76, 82, 94),
+                text_muted: Color32::from_rgb(122, 128, 140),
                 accent: Color32::from_rgb(0, 103, 192),
-                accent_soft: Color32::from_rgba_unmultiplied(0, 103, 192, 28),
+                accent_soft: Color32::from_rgba_unmultiplied(0, 103, 192, 22),
                 accent_text: Color32::WHITE,
-                success: Color32::from_rgb(16, 155, 99),
-                warning: Color32::from_rgb(217, 119, 6),
-                danger: Color32::from_rgb(220, 38, 38),
+                success: Color32::from_rgb(16, 137, 82),
+                warning: Color32::from_rgb(194, 114, 14),
+                danger: Color32::from_rgb(196, 43, 43),
                 chart_a: Color32::from_rgb(0, 103, 192),
-                chart_b: Color32::from_rgb(16, 185, 129),
-                chart_c: Color32::from_rgb(124, 58, 237),
-                chart_d: Color32::from_rgb(245, 158, 11),
-                radius_sm: 6.0,
-                radius_md: 10.0,
-                radius_lg: 14.0,
+                chart_b: Color32::from_rgb(24, 148, 92),
+                chart_c: Color32::from_rgb(95, 108, 132),
+                chart_d: Color32::from_rgb(202, 128, 28),
+                radius_sm: 5.0,
+                radius_md: 8.0,
+                radius_lg: 10.0,
                 is_light: true,
             },
+            // Nordic Slate: cool matte charcoal-slate + muted ice-cyan accent
             NovaTheme::Aurora => Self {
-                bg_window: Color32::from_rgba_unmultiplied(13, 14, 28, 238),
-                bg_panel: Color32::from_rgba_unmultiplied(20, 22, 42, 232),
-                bg_card: Color32::from_rgba_unmultiplied(29, 32, 58, 220),
-                bg_card_hover: Color32::from_rgba_unmultiplied(40, 44, 80, 235),
-                bg_input: Color32::from_rgba_unmultiplied(10, 11, 22, 242),
-                border: Color32::from_rgba_unmultiplied(167, 139, 250, 35),
-                border_strong: Color32::from_rgba_unmultiplied(45, 212, 191, 80),
-                text_primary: Color32::from_rgb(243, 244, 255),
-                text_secondary: Color32::from_rgb(185, 190, 225),
-                text_muted: Color32::from_rgb(125, 130, 170),
-                accent: Color32::from_rgb(45, 212, 191),
-                accent_soft: Color32::from_rgba_unmultiplied(45, 212, 191, 38),
-                accent_text: Color32::from_rgb(10, 15, 25),
-                success: Color32::from_rgb(52, 211, 153),
-                warning: Color32::from_rgb(250, 204, 21),
-                danger: Color32::from_rgb(251, 113, 133),
-                chart_a: Color32::from_rgb(45, 212, 191),
-                chart_b: Color32::from_rgb(167, 139, 250),
-                chart_c: Color32::from_rgb(56, 189, 248),
-                chart_d: Color32::from_rgb(244, 114, 182),
-                radius_sm: 7.0,
-                radius_md: 11.0,
-                radius_lg: 16.0,
+                bg_window: Color32::from_rgb(22, 25, 30),
+                bg_panel: Color32::from_rgb(28, 32, 38),
+                bg_card: Color32::from_rgb(36, 41, 49),
+                bg_card_hover: Color32::from_rgb(45, 51, 61),
+                bg_input: Color32::from_rgb(17, 20, 24),
+                border: Color32::from_rgb(50, 56, 67),
+                border_strong: Color32::from_rgb(72, 80, 95),
+                text_primary: Color32::from_rgb(236, 240, 245),
+                text_secondary: Color32::from_rgb(168, 178, 192),
+                text_muted: Color32::from_rgb(110, 120, 135),
+                accent: Color32::from_rgb(72, 181, 196),
+                accent_soft: Color32::from_rgba_unmultiplied(72, 181, 196, 28),
+                accent_text: Color32::from_rgb(12, 18, 22),
+                success: Color32::from_rgb(74, 189, 136),
+                warning: Color32::from_rgb(226, 178, 72),
+                danger: Color32::from_rgb(222, 95, 102),
+                chart_a: Color32::from_rgb(72, 181, 196),
+                chart_b: Color32::from_rgb(122, 162, 212),
+                chart_c: Color32::from_rgb(138, 152, 168),
+                chart_d: Color32::from_rgb(218, 168, 78),
+                radius_sm: 5.0,
+                radius_md: 8.0,
+                radius_lg: 10.0,
                 is_light: false,
             },
+            // Rosewood: warm dark espresso-plum + terracotta coral accent
             NovaTheme::Sakura => Self {
-                bg_window: Color32::from_rgba_unmultiplied(28, 18, 30, 240),
-                bg_panel: Color32::from_rgba_unmultiplied(38, 24, 41, 232),
-                bg_card: Color32::from_rgba_unmultiplied(52, 33, 56, 220),
-                bg_card_hover: Color32::from_rgba_unmultiplied(69, 44, 74, 235),
-                bg_input: Color32::from_rgba_unmultiplied(20, 13, 22, 242),
-                border: Color32::from_rgba_unmultiplied(249, 168, 212, 36),
-                border_strong: Color32::from_rgba_unmultiplied(249, 168, 212, 85),
-                text_primary: Color32::from_rgb(253, 242, 248),
-                text_secondary: Color32::from_rgb(230, 190, 214),
-                text_muted: Color32::from_rgb(168, 128, 152),
-                accent: Color32::from_rgb(244, 114, 182),
-                accent_soft: Color32::from_rgba_unmultiplied(244, 114, 182, 42),
+                bg_window: Color32::from_rgb(24, 20, 22),
+                bg_panel: Color32::from_rgb(31, 26, 29),
+                bg_card: Color32::from_rgb(40, 33, 37),
+                bg_card_hover: Color32::from_rgb(51, 42, 47),
+                bg_input: Color32::from_rgb(18, 15, 17),
+                border: Color32::from_rgb(58, 48, 53),
+                border_strong: Color32::from_rgb(82, 68, 75),
+                text_primary: Color32::from_rgb(244, 238, 240),
+                text_secondary: Color32::from_rgb(188, 172, 178),
+                text_muted: Color32::from_rgb(130, 114, 120),
+                accent: Color32::from_rgb(217, 102, 118),
+                accent_soft: Color32::from_rgba_unmultiplied(217, 102, 118, 30),
                 accent_text: Color32::WHITE,
-                success: Color32::from_rgb(52, 211, 153),
-                warning: Color32::from_rgb(251, 191, 36),
-                danger: Color32::from_rgb(251, 113, 133),
-                chart_a: Color32::from_rgb(244, 63, 94),
-                chart_b: Color32::from_rgb(251, 146, 60),
-                chart_c: Color32::from_rgb(232, 121, 249),
-                chart_d: Color32::from_rgb(250, 204, 21),
-                radius_sm: 6.0,
-                radius_md: 10.0,
-                radius_lg: 14.0,
+                success: Color32::from_rgb(78, 184, 128),
+                warning: Color32::from_rgb(226, 166, 72),
+                danger: Color32::from_rgb(229, 88, 98),
+                chart_a: Color32::from_rgb(217, 102, 118),
+                chart_b: Color32::from_rgb(224, 148, 92),
+                chart_c: Color32::from_rgb(162, 134, 156),
+                chart_d: Color32::from_rgb(218, 176, 86),
+                radius_sm: 5.0,
+                radius_md: 8.0,
+                radius_lg: 10.0,
                 is_light: false,
             },
+            // Phosphor Mono: sharp 2px precision technical terminal
             NovaTheme::Matrix => Self {
-                bg_window: Color32::from_rgba_unmultiplied(7, 11, 9, 245),
-                bg_panel: Color32::from_rgba_unmultiplied(11, 17, 14, 242),
-                bg_card: Color32::from_rgba_unmultiplied(16, 25, 20, 235),
-                bg_card_hover: Color32::from_rgba_unmultiplied(22, 36, 28, 245),
-                bg_input: Color32::from_rgb(5, 8, 7),
-                border: Color32::from_rgba_unmultiplied(52, 211, 153, 45),
-                border_strong: Color32::from_rgba_unmultiplied(52, 211, 153, 120),
-                text_primary: Color32::from_rgb(212, 255, 232),
-                text_secondary: Color32::from_rgb(134, 212, 173),
-                text_muted: Color32::from_rgb(76, 135, 106),
-                accent: Color32::from_rgb(52, 211, 153),
-                accent_soft: Color32::from_rgba_unmultiplied(52, 211, 153, 38),
-                accent_text: Color32::from_rgb(6, 14, 10),
-                success: Color32::from_rgb(52, 211, 153),
-                warning: Color32::from_rgb(250, 204, 21),
-                danger: Color32::from_rgb(248, 113, 113),
-                chart_a: Color32::from_rgb(52, 211, 153),
-                chart_b: Color32::from_rgb(34, 211, 238),
-                chart_c: Color32::from_rgb(163, 230, 53),
-                chart_d: Color32::from_rgb(250, 204, 21),
+                bg_window: Color32::from_rgb(13, 15, 14),
+                bg_panel: Color32::from_rgb(18, 21, 19),
+                bg_card: Color32::from_rgb(24, 28, 25),
+                bg_card_hover: Color32::from_rgb(32, 38, 34),
+                bg_input: Color32::from_rgb(9, 11, 10),
+                border: Color32::from_rgb(39, 46, 42),
+                border_strong: Color32::from_rgb(60, 74, 65),
+                text_primary: Color32::from_rgb(228, 238, 232),
+                text_secondary: Color32::from_rgb(154, 176, 162),
+                text_muted: Color32::from_rgb(94, 115, 102),
+                accent: Color32::from_rgb(56, 196, 126),
+                accent_soft: Color32::from_rgba_unmultiplied(56, 196, 126, 28),
+                accent_text: Color32::from_rgb(10, 16, 12),
+                success: Color32::from_rgb(56, 196, 126),
+                warning: Color32::from_rgb(224, 178, 62),
+                danger: Color32::from_rgb(224, 92, 92),
+                chart_a: Color32::from_rgb(56, 196, 126),
+                chart_b: Color32::from_rgb(84, 178, 196),
+                chart_c: Color32::from_rgb(142, 168, 152),
+                chart_d: Color32::from_rgb(224, 178, 62),
                 radius_sm: 2.0,
                 radius_md: 3.0,
                 radius_lg: 4.0,
@@ -181,7 +191,6 @@ impl Palette {
 pub fn configure_fonts(ctx: &egui::Context) {
     let mut fonts = FontDefinitions::empty();
 
-    // Load only the exact Windows system fonts needed (avoids embedding/rasterizing megabytes of fallback fonts).
     let segoe = std::fs::read("C:\\Windows\\Fonts\\segoeui.ttf").ok();
     let icons = std::fs::read("C:\\Windows\\Fonts\\SegoeIcons.ttf")
         .or_else(|_| std::fs::read("C:\\Windows\\Fonts\\segmdl2.ttf"))
@@ -226,16 +235,16 @@ pub fn apply_novashell_style(ctx: &egui::Context, p: &Palette) {
     visuals.code_bg_color = p.bg_input;
     visuals.window_corner_radius = CornerRadius::same(p.radius_lg as u8);
     visuals.menu_corner_radius = CornerRadius::same(p.radius_md as u8);
-    visuals.window_stroke = Stroke::new(1.0_f32, p.border_strong);
+    visuals.window_stroke = Stroke::new(1.0_f32, p.border);
     visuals.window_shadow = Shadow {
-        offset: [0, 8],
-        blur: 24,
+        offset: [0, 6],
+        blur: 18,
         spread: 0,
-        color: Color32::from_rgba_unmultiplied(0, 0, 0, if p.is_light { 35 } else { 110 }),
+        color: Color32::from_rgba_unmultiplied(0, 0, 0, if p.is_light { 24 } else { 88 }),
     };
 
     visuals.selection.bg_fill = p.accent_soft;
-    visuals.selection.stroke = Stroke::new(1.2_f32, p.accent);
+    visuals.selection.stroke = Stroke::new(1.0_f32, p.accent);
     visuals.hyperlink_color = p.accent;
 
     visuals.widgets.noninteractive.bg_fill = p.bg_card;
@@ -252,31 +261,82 @@ pub fn apply_novashell_style(ctx: &egui::Context, p: &Palette) {
     visuals.widgets.hovered.bg_fill = p.bg_card_hover;
     visuals.widgets.hovered.weak_bg_fill = p.bg_card_hover;
     visuals.widgets.hovered.bg_stroke = Stroke::new(1.0_f32, p.border_strong);
-    visuals.widgets.hovered.fg_stroke = Stroke::new(1.2_f32, p.text_primary);
+    visuals.widgets.hovered.fg_stroke = Stroke::new(1.0_f32, p.text_primary);
     visuals.widgets.hovered.corner_radius = CornerRadius::same(p.radius_sm as u8);
 
     visuals.widgets.active.bg_fill = p.accent_soft;
     visuals.widgets.active.weak_bg_fill = p.accent_soft;
-    visuals.widgets.active.bg_stroke = Stroke::new(1.2_f32, p.accent);
-    visuals.widgets.active.fg_stroke = Stroke::new(1.4_f32, p.text_primary);
+    visuals.widgets.active.bg_stroke = Stroke::new(1.0_f32, p.accent);
+    visuals.widgets.active.fg_stroke = Stroke::new(1.2_f32, p.text_primary);
     visuals.widgets.active.corner_radius = CornerRadius::same(p.radius_sm as u8);
 
     style.visuals = visuals;
-    style.spacing.item_spacing = Vec2::new(8.0, 8.0);
-    style.spacing.button_padding = Vec2::new(12.0, 7.0);
+    style.spacing.item_spacing = Vec2::new(8.0, 6.0);
+    style.spacing.button_padding = Vec2::new(10.0, 5.0);
     style.spacing.window_margin = Margin::same(12);
-    style.spacing.interact_size.y = 28.0;
-    style.animation_time = 0.14;
+    style.spacing.interact_size.y = 26.0;
+    style.animation_time = 0.12;
 
     ctx.set_style(style);
 }
 
+/// Architectural surface container with subtle 1px border (no heavy padding bloat).
 pub fn card_frame(p: &Palette) -> egui::Frame {
     egui::Frame::NONE
         .fill(p.bg_card)
         .stroke(Stroke::new(1.0_f32, p.border))
         .corner_radius(CornerRadius::same(p.radius_md as u8))
         .inner_margin(Margin::same(12))
+}
+
+/// Flat Windows-Settings-style grouped panel with tight padding for row lists separated by 1px dividers.
+pub fn group_frame(p: &Palette) -> egui::Frame {
+    egui::Frame::NONE
+        .fill(p.bg_card)
+        .stroke(Stroke::new(1.0_f32, p.border))
+        .corner_radius(CornerRadius::same(p.radius_md as u8))
+        .inner_margin(Margin::symmetric(14, 8))
+}
+
+/// Subtle 1px horizontal divider inside grouped containers.
+pub fn hairline(ui: &mut Ui, p: &Palette) {
+    let (_, rect) = ui.allocate_space(Vec2::new(ui.available_width(), 1.0));
+    ui.painter().line_segment(
+        [egui::pos2(rect.left(), rect.center().y), egui::pos2(rect.right(), rect.center().y)],
+        Stroke::new(1.0_f32, p.border),
+    );
+}
+
+/// Clean navigation row with left active indicator bar (Windows 11 NavigationView style).
+pub fn nav_item(ui: &mut Ui, p: &Palette, icon: &str, label: &str, selected: bool) -> egui::Response {
+    let h = 32.0;
+    let (rect, resp) = ui.allocate_exact_size(Vec2::new(ui.available_width(), h), egui::Sense::click());
+    let painter = ui.painter();
+    if selected {
+        painter.rect_filled(rect, p.radius_sm, p.bg_card_hover);
+        let pill = Rect::from_min_size(
+            egui::pos2(rect.left() + 2.0, rect.top() + 8.0),
+            Vec2::new(3.0, h - 16.0),
+        );
+        painter.rect_filled(pill, 1.5, p.accent);
+    } else if resp.hovered() {
+        painter.rect_filled(rect, p.radius_sm, Color32::from_rgba_unmultiplied(p.bg_card_hover.r(), p.bg_card_hover.g(), p.bg_card_hover.b(), 150));
+    }
+    painter.text(
+        egui::pos2(rect.left() + 14.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        icon,
+        egui::FontId::proportional(14.0),
+        if selected { p.accent } else { p.text_secondary },
+    );
+    painter.text(
+        egui::pos2(rect.left() + 36.0, rect.center().y),
+        egui::Align2::LEFT_CENTER,
+        label,
+        egui::FontId::proportional(13.0),
+        if selected { p.text_primary } else { p.text_secondary },
+    );
+    resp.on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 pub fn draw_progress_bar(ui: &mut Ui, p: &Palette, fraction: f32, color: Color32, height: f32) {
@@ -311,7 +371,6 @@ pub fn draw_sparkline(
         egui::StrokeKind::Inside,
     );
 
-    // Subtle grid lines
     for i in 1..4 {
         let y = rect.top() + rect.height() * (i as f32 / 4.0);
         painter.line_segment(
@@ -325,7 +384,7 @@ pub fn draw_sparkline(
     }
 
     let denom = max_val.max(0.001);
-    let inner = rect.shrink2(Vec2::new(3.0, 4.0));
+    let inner = rect.shrink2(Vec2::new(2.0, 3.0));
     let n = samples.len();
     let mut pts = Vec::with_capacity(n);
     for (idx, &v) in samples.iter().enumerate() {
@@ -335,8 +394,7 @@ pub fn draw_sparkline(
         pts.push(egui::pos2(x, y));
     }
 
-    // Translucent area under curve using vertical strips
-    let fill = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 36);
+    let fill = Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 26);
     for pair in pts.windows(2) {
         let mesh_pts = vec![
             pair[0],
@@ -347,7 +405,7 @@ pub fn draw_sparkline(
         painter.add(egui::Shape::convex_polygon(mesh_pts, fill, Stroke::NONE));
     }
 
-    painter.add(egui::Shape::line(pts, Stroke::new(2.0_f32, color)));
+    painter.add(egui::Shape::line(pts, Stroke::new(1.75_f32, color)));
 }
 
 pub fn format_bytes(bytes: u64) -> String {
@@ -374,15 +432,16 @@ pub fn accent_button<'a>(ui: &mut Ui, p: &Palette, text: &'a str) -> egui::Respo
         .fill(p.accent)
         .stroke(Stroke::NONE)
         .corner_radius(CornerRadius::same(p.radius_sm as u8));
-    ui.add(btn)
+    ui.add(btn).on_hover_cursor(egui::CursorIcon::PointingHand)
 }
 
 pub fn pill_badge(ui: &mut Ui, text: &str, bg: Color32, fg: Color32) {
     egui::Frame::NONE
         .fill(bg)
-        .corner_radius(CornerRadius::same(12))
-        .inner_margin(Margin::symmetric(8, 3))
+        .stroke(Stroke::new(1.0_f32, Color32::from_rgba_unmultiplied(fg.r(), fg.g(), fg.b(), 40)))
+        .corner_radius(CornerRadius::same(4))
+        .inner_margin(Margin::symmetric(6, 2))
         .show(ui, |ui| {
-            ui.label(egui::RichText::new(text).size(11.5).color(fg).strong());
+            ui.label(egui::RichText::new(text).size(11.0).color(fg));
         });
 }

@@ -20,20 +20,20 @@
 
 | Module | Size | Purpose |
 |---|---:|---|
-| **`novahub.exe`** | 3.94 MB | Unified control center, live theme studio (5 themes + custom accent), dock & autostart settings, suite launcher |
+| **`novahub.exe`** | 3.93 MB | Unified control center, live theme studio (5 themes + custom accent), dock & autostart settings, suite launcher |
 | **`novalaunch.exe`** | 4.67 MB | `Alt+Space` Spotlight launcher: Start Menu apps, NTFS `$MFT` / parallel file search with disk index cache, inline math calculator, system commands, web search |
-| **`novabar.exe`** | 3.84 MB | Event-driven (`SetWinEventHook`) floating Island dock / Top / Bottom bar with pinned apps, live windows, CPU/RAM pill, clock & power menu |
+| **`novabar.exe`** | 3.83 MB | Event-driven (`SetWinEventHook`) floating Island dock / Top / Bottom bar with pinned apps, live windows, CPU/RAM readout, clock & power menu |
 | **`novafiles.exe`** | 4.30 MB | Multi-tab file manager with clickable breadcrumbs, List/Grid views, image & code preview pane, multi-threaded copy/move, Recycle Bin & ZIP compress/extract |
 | **`novatask.exe`** | 4.02 MB | Process manager (grouped/flat, EcoQoS efficiency mode, kill confirmation), live CPU/Memory/Network/Disk sparklines + per-core grid, reversible Startup manager |
 | **`novaclean.exe`** | 4.65 MB | Interactive Treemap disk analyzer (NTFS `$MFT` when elevated, parallel walk fallback), largest-files view & safe cache/temp/browser/Recycle Bin cleaner |
-| **`novasetup.exe`** | 28.88 MB | Single standalone installer embedding all 6 modules: Express install, **Try without installing**, CLI (`--install`, `--uninstall`, `--try`) & full rollback |
+| **`novasetup.exe`** | 28.86 MB | Single standalone installer embedding all 6 modules: Express install, **Try without installing**, CLI (`--install`, `--uninstall`, `--try`) & full rollback |
 
 ## Highlights & Performance
 
 - **Fast startup:** Warm window initialization measured at **39 ms** (`novabar`), **41 ms** (`novalaunch`), **127 ms** (`novafiles`) on Windows 11 x64 (`x86_64-pc-windows-gnu`, `fat` LTO release profile).
 - **Low idle overhead:** `novabar` listens to Win32 `SetWinEventHook` window events instead of polling `EnumWindows`, and uses `SendMessageTimeoutW` (`SMTO_ABORTIFHUNG`) so hung third-party windows never stall the bar.
 - **Instant keystroke search:** `novalaunch` caches indexed paths to `%LOCALAPPDATA%\NovaShell\index.cache` and uses `O(N)` partial selection (`select_nth_unstable_by_key`) for top results.
-- **Unified live theming:** Switch between **Midnight**, **Glacier**, **Aurora**, **Sakura**, and **Matrix** (or custom accent colors) in `NovaHub` — every running NovaShell window hot-reloads within ~1 second.
+- **Unified live theming:** Switch between **Graphite**, **Alabaster Light**, **Nordic Slate**, **Rosewood**, and **Phosphor Mono** (or custom accent colors) in `NovaHub` — every running NovaShell window hot-reloads within ~1 second.
 - **Bilingual UI:** Built-in Vietnamese (`Tiếng Việt`) and English (`English`) toggle.
 - **Safe & reversible:** Runs cleanly alongside Windows Explorer by default; optional taskbar hiding automatically restores `Shell_TrayWnd` on exit or via `novasetup.exe --uninstall`.
 

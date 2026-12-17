@@ -6,7 +6,7 @@ use novashell_common::{
     AppConfig, Palette, apply_novashell_style, configure_fonts,
     config::tr,
     icons::glyph,
-    theme::{accent_button, card_frame, pill_badge},
+    theme::{accent_button, card_frame, group_frame, hairline, pill_badge},
     win32,
 };
 use std::path::{Path, PathBuf};
@@ -261,21 +261,20 @@ impl eframe::App for NovaSetup {
 
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(p.bg_panel).inner_margin(egui::Margin::same(18))).show(ctx, |ui| {
             ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(glyph::SPARKLE).size(26.0).color(p.accent));
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new("NovaShell Setup").size(22.0).strong().color(p.text_primary));
-                    ui.label(egui::RichText::new(tr(l, "Bộ cài đặt All-in-One · Nhẹ, thuần Rust, hoàn nguyên 100%", "All-in-One Installer · Pure Rust, 100% reversible")).size(12.5).color(p.text_secondary));
+                    ui.label(egui::RichText::new("NovaShell Setup").size(20.0).strong().color(p.text_primary));
+                    ui.label(egui::RichText::new(tr(l, "Trình cài đặt thuần Rust · Hoàn nguyên 100%", "Native Rust installer · 100% reversible")).size(12.0).color(p.text_muted));
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     let bundled = cfg!(feature = "bundle-payload");
-                    pill_badge(ui, if bundled { "Single-EXE" } else { "Dev Mode" }, p.accent_soft, p.accent);
+                    pill_badge(ui, if bundled { "Standalone" } else { "Dev" }, p.bg_card_hover, p.text_secondary);
                 });
             });
             ui.add_space(12.0);
 
-            card_frame(&p).show(ui, |ui| {
+            group_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(egui::RichText::new(tr(l, "Thư mục cài đặt", "Install Location")).strong().color(p.text_primary));
+                ui.label(egui::RichText::new(tr(l, "Thư mục cài đặt", "Install Location")).size(12.5).strong().color(p.text_primary));
                 ui.horizontal(|ui| {
                     ui.add(egui::TextEdit::singleline(&mut self.install_dir).desired_width(ui.available_width() - 95.0));
                     if ui.button(tr(l, "Chọn…", "Browse…")).clicked() {
@@ -287,17 +286,17 @@ impl eframe::App for NovaSetup {
             });
             ui.add_space(8.0);
 
-            card_frame(&p).show(ui, |ui| {
+            group_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(egui::RichText::new(tr(l, "Thành phần cài đặt", "Components")).strong().color(p.text_primary));
-                ui.add_space(4.0);
+                ui.label(egui::RichText::new(tr(l, "Thành phần", "Components")).size(12.5).strong().color(p.text_primary));
                 for (i, m) in MODULES.iter().enumerate() {
+                    hairline(ui, &p);
                     ui.horizontal(|ui| {
                         ui.checkbox(&mut self.selected[i], egui::RichText::new(m.name).strong());
-                        ui.label(egui::RichText::new(tr(l, m.desc_vi, m.desc_en)).size(12.0).color(p.text_secondary));
+                        ui.label(egui::RichText::new(tr(l, m.desc_vi, m.desc_en)).size(11.5).color(p.text_muted));
                     });
                 }
-                ui.separator();
+                hairline(ui, &p);
                 ui.checkbox(&mut self.autostart, tr(l, "Khởi động NovaBar & NovaLaunch cùng Windows", "Auto-start NovaBar & NovaLaunch on sign-in"));
                 ui.checkbox(&mut self.launch_after, tr(l, "Mở NovaHub ngay sau khi cài", "Launch NovaHub after installation"));
             });

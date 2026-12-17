@@ -7,7 +7,7 @@ use novashell_common::{
     configure_fonts,
     config::tr,
     icons::glyph,
-    theme::{accent_button, card_frame, draw_progress_bar, format_bytes, pill_badge},
+    theme::{accent_button, card_frame, draw_progress_bar, format_bytes, group_frame, hairline, nav_item, pill_badge},
     win32,
 };
 use std::time::{Duration, Instant};
@@ -84,41 +84,37 @@ impl NovaHub {
         let ram_tot = self.sys.total_memory().max(1);
         let ram_pct = ram_used as f32 / ram_tot as f32 * 100.0;
 
-        // Hero Banner
-        card_frame(&p).show(ui, |ui| {
+        // Top Control Header
+        group_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
             ui.horizontal(|ui| {
                 ui.vertical(|ui| {
-                    ui.label(egui::RichText::new("NovaShell Suite").size(22.0).strong().color(p.text_primary));
-                    ui.label(
-                        egui::RichText::new(tr(
-                            l,
-                            "Bộ công cụ desktop thuần Rust: Launcher, Dock, Quản lý tệp, Tiến trình & Dọn dẹp.",
-                            "Pure-Rust Windows desktop suite: Launcher, Dock, Files, Task Manager & Cleaner.",
-                        ))
-                        .color(p.text_secondary),
-                    );
-                    ui.add_space(6.0);
                     ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new("NovaShell").size(18.0).strong().color(p.text_primary));
                         pill_badge(
                             ui,
-                            if win32::is_elevated() { "Admin (NTFS MFT)" } else { "User Mode" },
-                            p.accent_soft,
-                            p.accent,
-                        );
-                        pill_badge(ui, &format!("CPU {cpu:.0}%"), p.bg_card_hover, p.text_primary);
-                        pill_badge(
-                            ui,
-                            &format!("RAM {} / {}", format_bytes(ram_used), format_bytes(ram_tot)),
+                            if win32::is_elevated() { "Admin · MFT" } else { "Standard User" },
                             p.bg_card_hover,
-                            p.text_primary,
+                            p.text_secondary,
                         );
                     });
+                    ui.label(
+                        egui::RichText::new(format!(
+                            "CPU {:.0}%   ·   RAM {} / {}",
+                            cpu,
+                            format_bytes(ram_used),
+                            format_bytes(ram_tot)
+                        ))
+                        .monospace()
+                        .size(11.5)
+                        .color(p.text_muted),
+                    );
                 });
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     if accent_button(
                         ui,
                         &p,
-                        &format!("{}  {}", glyph::PLAY, tr(l, "Chạy bộ Shell (Dock + Alt+Space)", "Start Shell (Dock + Alt+Space)")),
+                        &format!("{}  {}", glyph::PLAY, tr(l, "Chạy Dock + Alt+Space", "Start Dock + Alt+Space")),
                     )
                     .clicked()
                     {
@@ -134,109 +130,59 @@ impl NovaHub {
         });
 
         ui.add_space(12.0);
-        ui.label(egui::RichText::new(tr(l, "CÁC ỨNG DỤNG TRONG BỘ", "SUITE MODULES")).size(11.5).strong().color(p.text_muted));
-        ui.add_space(6.0);
+        ui.label(egui::RichText::new(tr(l, "Ứng dụng", "Applications")).size(12.0).strong().color(p.text_secondary));
+        ui.add_space(4.0);
 
         let modules = [
-            (
-                "NovaLaunch",
-                "novalaunch.exe",
-                None,
-                glyph::SEARCH,
-                p.chart_a,
-                tr(l, "Launcher & Tìm tệp tức thì (Alt+Space)", "Spotlight Launcher & NTFS Search (Alt+Space)"),
-                tr(l, "Tìm app Start Menu, tệp toàn ổ đĩa, máy tính nhanh, lệnh hệ thống.", "Fuzzy app & file search, instant calculator, system commands."),
-            ),
-            (
-                "NovaBar",
-                "novabar.exe",
-                None,
-                glyph::SPARKLE,
-                p.chart_b,
-                tr(l, "Thanh Dock / Taskbar nổi", "Floating Island / Taskbar"),
-                tr(l, "Hiển thị cửa sổ đang mở, ghim app, CPU/RAM pill, đồng hồ & nút nguồn.", "Window switcher, pinned apps, live CPU/RAM pill, clock & power."),
-            ),
-            (
-                "NovaFiles",
-                "novafiles.exe",
-                None,
-                glyph::FOLDER,
-                p.chart_c,
-                tr(l, "Trình quản lý tệp đa tab", "Tabbed File Manager"),
-                tr(l, "Đa tab, breadcrumb, xem trước ảnh & code, nén/giải nén ZIP, copy đa luồng.", "Tabs, breadcrumbs, image & code preview, ZIP engine, fast copy."),
-            ),
-            (
-                "NovaTask",
-                "novatask.exe",
-                None,
-                glyph::CHART,
-                p.chart_d,
-                tr(l, "Quản lý tiến trình & Hiệu năng", "Task & Performance Monitor"),
-                tr(l, "Biểu đồ CPU/RAM/Mạng/Đĩa trực tiếp, từng lõi CPU, EcoQoS & Startup.", "Live sparklines, per-core grid, EcoQoS throttling & Startup manager."),
-            ),
-            (
-                "NovaClean",
-                "novaclean.exe",
-                None,
-                glyph::CLEAN,
-                p.success,
-                tr(l, "Phân tích ổ đĩa & Dọn rác", "Treemap Analyzer & Cleaner"),
-                tr(l, "Bản đồ Treemap trực quan (MFT / đa luồng) & dọn cache hệ thống an toàn.", "Interactive Treemap storage map & safe cache / temp cleaner."),
-            ),
+            ("NovaLaunch", "novalaunch.exe", None, glyph::SEARCH, tr(l, "Launcher & tìm kiếm tức thì (Alt+Space)", "Spotlight launcher & instant search (Alt+Space)")),
+            ("NovaBar", "novabar.exe", None, glyph::APPS, tr(l, "Thanh Dock / Taskbar nổi theo sự kiện", "Event-driven floating dock / taskbar")),
+            ("NovaFiles", "novafiles.exe", None, glyph::FOLDER, tr(l, "Quản lý tệp đa tab, xem trước & ZIP", "Tabbed file manager, preview & ZIP")),
+            ("NovaTask", "novatask.exe", None, glyph::CHART, tr(l, "Tiến trình, biểu đồ hiệu năng & Startup", "Processes, live telemetry & Startup")),
+            ("NovaClean", "novaclean.exe", None, glyph::CLEAN, tr(l, "Bản đồ ổ đĩa Treemap & dọn cache", "Treemap storage analyzer & safe cleaner")),
         ];
 
-        let cols = 2;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            let card_w = (ui.available_width() - 12.0) / cols as f32;
-            egui::Grid::new("mod_grid").spacing([10.0, 10.0]).show(ui, |ui| {
-                for (idx, (name, exe, args, ic, color, sub, desc)) in modules.iter().enumerate() {
-                    card_frame(&p).show(ui, |ui| {
-                        ui.set_width(card_w - 26.0);
-                        ui.set_min_height(104.0);
-                        ui.horizontal(|ui| {
-                            egui::Frame::NONE
-                                .fill(egui::Color32::from_rgba_unmultiplied(color.r(), color.g(), color.b(), 36))
-                                .corner_radius(p.radius_md as u8)
-                                .inner_margin(egui::Margin::same(10))
-                                .show(ui, |ui| {
-                                    ui.label(egui::RichText::new(*ic).size(24.0).color(*color));
-                                });
-                            ui.vertical(|ui| {
-                                ui.label(egui::RichText::new(*name).size(16.0).strong().color(p.text_primary));
-                                ui.label(egui::RichText::new(*sub).size(12.0).color(*color));
-                            });
-                            ui.with_layout(egui::Layout::right_to_left(egui::Align::TOP), |ui| {
-                                if accent_button(ui, &p, tr(l, "Mở", "Open")).clicked() {
-                                    if let Err(e) = win32::open_sib_exe(exe, *args) {
-                                        self.set_status(e);
-                                    }
-                                }
-                            });
-                        });
-                        ui.add_space(6.0);
-                        ui.label(egui::RichText::new(*desc).size(12.0).color(p.text_secondary));
-                    });
-                    if idx % cols == cols - 1 {
-                        ui.end_row();
+            group_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                for (idx, (name, exe, args, ic, desc)) in modules.iter().enumerate() {
+                    if idx > 0 {
+                        hairline(ui, &p);
                     }
+                    ui.horizontal(|ui| {
+                        ui.label(egui::RichText::new(*ic).size(17.0).color(p.accent));
+                        ui.add_space(4.0);
+                        ui.vertical(|ui| {
+                            ui.spacing_mut().item_spacing.y = 1.0;
+                            ui.label(egui::RichText::new(*name).size(14.0).strong().color(p.text_primary));
+                            ui.label(egui::RichText::new(*desc).size(11.5).color(p.text_muted));
+                        });
+                        ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                            if ui.button(tr(l, "Mở", "Open")).clicked() {
+                                if let Err(e) = win32::open_sib_exe(exe, *args) {
+                                    self.set_status(e);
+                                }
+                            }
+                        });
+                    });
                 }
             });
 
             ui.add_space(12.0);
-            card_frame(&p).show(ui, |ui| {
+            ui.label(egui::RichText::new(tr(l, "Tài nguyên hệ thống", "System Resources")).size(12.0).strong().color(p.text_secondary));
+            ui.add_space(4.0);
+            group_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(egui::RichText::new(tr(l, "Tình trạng bộ nhớ & Ổ đĩa", "Memory & Storage")).strong().color(p.text_primary));
-                ui.add_space(4.0);
                 ui.horizontal(|ui| {
-                    ui.label(egui::RichText::new(format!("RAM: {ram_pct:.0}%")).size(12.0).color(p.text_secondary));
-                    draw_progress_bar(ui, &p, ram_pct / 100.0, p.chart_c, 7.0);
+                    ui.label(egui::RichText::new(format!("RAM  {ram_pct:>2.0}%")).monospace().size(11.5).color(p.text_secondary));
+                    draw_progress_bar(ui, &p, ram_pct / 100.0, p.accent, 6.0);
                 });
                 for d in &self.drives {
+                    hairline(ui, &p);
                     let used = d.total_bytes.saturating_sub(d.free_bytes);
                     let frac = used as f32 / d.total_bytes.max(1) as f32;
                     ui.horizontal(|ui| {
-                        ui.label(egui::RichText::new(format!("{}: ({})", d.letter, format_bytes(d.free_bytes))).size(12.0).color(p.text_secondary));
-                        draw_progress_bar(ui, &p, frac, if frac > 0.9 { p.danger } else { p.accent }, 6.0);
+                        ui.label(egui::RichText::new(format!("{}:  {} free", d.letter, format_bytes(d.free_bytes))).monospace().size(11.5).color(p.text_secondary));
+                        draw_progress_bar(ui, &p, frac, if frac > 0.9 { p.danger } else { p.chart_b }, 5.0);
                     });
                 }
             });
@@ -249,53 +195,64 @@ impl NovaHub {
         let mut changed = false;
 
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            card_frame(&p).show(ui, |ui| {
+            group_frame(&p).show(ui, |ui| {
                 ui.set_width(ui.available_width());
-                ui.label(egui::RichText::new(tr(l, "Chủ đề giao diện (Áp dụng tức thì cho mọi cửa sổ)", "Theme (Hot-reloads across all NovaShell apps)")).strong().color(p.text_primary));
+                ui.label(egui::RichText::new(tr(l, "Chủ đề giao diện", "Theme")).strong().color(p.text_primary));
                 ui.add_space(8.0);
                 ui.horizontal_wrapped(|ui| {
                     for theme in NovaTheme::ALL {
                         let tp = Palette::for_theme(theme);
                         let sel = self.cfg.theme == theme;
-                        let r = egui::Frame::NONE
-                            .fill(tp.bg_card)
-                            .stroke(egui::Stroke::new(if sel { 2.0_f32 } else { 1.0_f32 }, if sel { p.accent } else { tp.border_strong }))
-                            .corner_radius(p.radius_md as u8)
-                            .inner_margin(egui::Margin::symmetric(14, 10))
-                            .show(ui, |ui| {
-                                ui.set_width(138.0);
-                                ui.horizontal(|ui| {
-                                    let (cr, _) = ui.allocate_exact_size(egui::vec2(14.0, 14.0), egui::Sense::hover());
-                                    ui.painter().circle_filled(cr.center(), 6.0, tp.accent);
-                                    ui.label(egui::RichText::new(theme.label(l)).color(tp.text_primary).strong());
-                                });
-                            })
-                            .response
-                            .interact(egui::Sense::click());
-                        if r.clicked() {
+                        let r = ui.vertical(|ui| {
+                            let (rect, resp) = ui.allocate_exact_size(egui::vec2(138.0, 74.0), egui::Sense::click());
+                            let pt = ui.painter();
+                            pt.rect_filled(rect, 6.0, tp.bg_window);
+                            // Mini sidebar + panel preview
+                            let panel_r = egui::Rect::from_min_max(egui::pos2(rect.left() + 34.0, rect.top() + 8.0), rect.max - egui::vec2(4.0, 4.0));
+                            pt.rect_filled(panel_r, 4.0, tp.bg_panel);
+                            let card_r = egui::Rect::from_min_size(panel_r.min + egui::vec2(8.0, 8.0), egui::vec2(panel_r.width() - 16.0, 22.0));
+                            pt.rect_filled(card_r, 3.0, tp.bg_card);
+                            pt.rect_filled(egui::Rect::from_min_size(card_r.min + egui::vec2(6.0, 7.0), egui::vec2(26.0, 6.0)), 2.0, tp.accent);
+                            pt.rect_filled(egui::Rect::from_min_size(rect.min + egui::vec2(6.0, 12.0), egui::vec2(20.0, 5.0)), 2.0, tp.text_muted);
+                            pt.rect_filled(egui::Rect::from_min_size(rect.min + egui::vec2(6.0, 22.0), egui::vec2(16.0, 5.0)), 2.0, tp.accent);
+                            pt.rect_stroke(
+                                rect,
+                                6.0,
+                                egui::Stroke::new(if sel { 2.0_f32 } else { 1.0_f32 }, if sel { p.accent } else { tp.border_strong }),
+                                egui::StrokeKind::Inside,
+                            );
+                            ui.label(egui::RichText::new(theme.label(l)).size(12.0).color(if sel { p.accent } else { p.text_secondary }));
+                            resp
+                        }).inner;
+                        if r.on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                             self.cfg.theme = theme;
                             changed = true;
                         }
                     }
                 });
 
-                ui.add_space(10.0);
-                ui.label(egui::RichText::new(tr(l, "Màu nhấn tùy chỉnh", "Custom Accent Color")).color(p.text_secondary));
+                hairline(ui, &p);
                 ui.horizontal(|ui| {
-                    if ui.button(tr(l, "Mặc định theme", "Theme default")).clicked() {
+                    ui.label(egui::RichText::new(tr(l, "Màu nhấn:", "Accent:")).color(p.text_secondary));
+                    if ui.selectable_label(self.cfg.custom_accent_rgb.is_none(), tr(l, "Mặc định", "Default")).clicked() {
                         self.cfg.custom_accent_rgb = None;
                         changed = true;
                     }
                     for (name, rgb) in [
-                        ("Sky", [56, 189, 248]),
-                        ("Indigo", [129, 140, 248]),
-                        ("Emerald", [52, 211, 153]),
-                        ("Rose", [251, 113, 133]),
-                        ("Amber", [251, 191, 36]),
+                        ("Cobalt", [76, 141, 246]),
+                        ("Cyan", [72, 181, 196]),
+                        ("Emerald", [56, 196, 126]),
+                        ("Rose", [217, 102, 118]),
+                        ("Amber", [218, 160, 68]),
                     ] {
                         let c = egui::Color32::from_rgb(rgb[0], rgb[1], rgb[2]);
-                        let btn = egui::Button::new(egui::RichText::new(name).color(egui::Color32::BLACK).size(11.5)).fill(c);
-                        if ui.add(btn).clicked() {
+                        let is_sel = self.cfg.custom_accent_rgb == Some(rgb);
+                        let (r, resp) = ui.allocate_exact_size(egui::vec2(20.0, 20.0), egui::Sense::click());
+                        ui.painter().circle_filled(r.center(), 8.0, c);
+                        if is_sel {
+                            ui.painter().circle_stroke(r.center(), 9.5, egui::Stroke::new(1.5_f32, p.text_primary));
+                        }
+                        if resp.on_hover_text(name).on_hover_cursor(egui::CursorIcon::PointingHand).clicked() {
                             self.cfg.custom_accent_rgb = Some(rgb);
                             changed = true;
                         }
@@ -517,33 +474,16 @@ impl eframe::App for NovaHub {
         let p = self.pal;
         let l = self.cfg.lang;
 
-        egui::SidePanel::left("nav").resizable(false).exact_width(210.0).frame(egui::Frame::NONE.fill(p.bg_window).inner_margin(egui::Margin::same(12))).show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(glyph::SPARKLE).size(22.0).color(p.accent));
-                ui.label(egui::RichText::new("NovaHub").size(19.0).strong().color(p.text_primary));
-            });
-            ui.add_space(16.0);
+        egui::SidePanel::left("nav").resizable(false).exact_width(205.0).frame(egui::Frame::NONE.fill(p.bg_window).inner_margin(egui::Margin::same(12))).show(ctx, |ui| {
+            ui.label(egui::RichText::new("NovaHub").size(16.0).strong().color(p.text_primary));
+            ui.add_space(12.0);
             for (pg, g, title) in [
-                (Page::Hub, glyph::HOME, tr(l, "Trung tâm (Launcher)", "Suite Hub")),
-                (Page::Appearance, glyph::PICTURES, tr(l, "Giao diện & Theme", "Appearance")),
+                (Page::Hub, glyph::HOME, tr(l, "Trung tâm", "Control Hub")),
+                (Page::Appearance, glyph::PICTURES, tr(l, "Giao diện", "Appearance")),
                 (Page::Dock, glyph::APPS, tr(l, "Thanh Dock & Khởi động", "Dock & Autostart")),
-                (Page::Search, glyph::SEARCH, tr(l, "Tìm kiếm & Loại trừ", "Search Exclusions")),
+                (Page::Search, glyph::SEARCH, tr(l, "Chỉ mục tìm kiếm", "Search Index")),
             ] {
-                let sel = self.page == pg;
-                let r = egui::Frame::NONE
-                    .fill(if sel { p.accent_soft } else { egui::Color32::TRANSPARENT })
-                    .corner_radius(p.radius_md as u8)
-                    .inner_margin(egui::Margin::symmetric(10, 9))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new(g).color(if sel { p.accent } else { p.text_secondary }));
-                            ui.label(egui::RichText::new(title).color(p.text_primary));
-                        });
-                    })
-                    .response
-                    .interact(egui::Sense::click());
-                if r.clicked() {
+                if nav_item(ui, &p, g, title, self.page == pg).clicked() {
                     self.page = pg;
                 }
             }

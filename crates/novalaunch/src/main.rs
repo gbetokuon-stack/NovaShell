@@ -287,25 +287,23 @@ impl eframe::App for Launcher {
                     .fill(p.bg_window)
                     .stroke(egui::Stroke::new(1.0_f32, p.border_strong))
                     .corner_radius(p.radius_lg as u8)
-                    .inner_margin(egui::Margin::same(14)),
+                    .inner_margin(egui::Margin::ZERO),
             )
             .show(ctx, |ui| {
-                // Search field
+                // Header: borderless Raycast-style search input
                 egui::Frame::NONE
-                    .fill(p.bg_input)
-                    .stroke(egui::Stroke::new(1.5_f32, p.accent))
-                    .corner_radius(p.radius_md as u8)
-                    .inner_margin(egui::Margin::symmetric(14, 10))
+                    .inner_margin(egui::Margin::symmetric(16, 13))
                     .show(ui, |ui| {
                         ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new(glyph::SEARCH).size(20.0).color(p.accent));
-                            let hint = tr(self.cfg.lang, "Tìm ứng dụng, tệp, lệnh, phép tính…", "Search apps, files, commands, math…");
+                            ui.label(egui::RichText::new(glyph::SEARCH).size(17.0).color(p.text_muted));
+                            ui.add_space(4.0);
+                            let hint = tr(self.cfg.lang, "Tìm ứng dụng, tệp, phép tính hoặc lệnh…", "Search apps, files, math, commands…");
                             let r = ui.add(
                                 egui::TextEdit::singleline(&mut self.query)
                                     .hint_text(egui::RichText::new(hint).color(p.text_muted))
-                                    .font(egui::FontId::proportional(20.0))
+                                    .font(egui::FontId::proportional(18.0))
                                     .frame(false)
-                                    .desired_width(f32::INFINITY),
+                                    .desired_width(ui.available_width() - 90.0),
                             );
                             if self.focus_input {
                                 r.request_focus();
@@ -314,73 +312,138 @@ impl eframe::App for Launcher {
                             if !r.has_focus() && !ctx.input(|i| i.pointer.any_down()) {
                                 r.request_focus();
                             }
+                            let (n, ready) = self.index.stats();
+                            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                                let label = if ready {
+                                    format!("{n}")
+                                } else {
+                                    format!("{n}…")
+                                };
+                                ui.label(egui::RichText::new(label).monospace().size(11.0).color(p.text_muted));
+                            });
                         });
                     });
+                novashell_common::theme::hairline(ui, &p);
                 self.refresh();
-                ui.add_space(8.0);
 
-                if self.hits.is_empty() {
-                    ui.add_space(40.0);
-                    ui.vertical_centered(|ui| {
-                        ui.label(egui::RichText::new(glyph::SPARKLE).size(40.0).color(p.accent));
-                        ui.add_space(6.0);
-                        let (n, ready) = self.index.stats();
-                        let msg = if ready {
-                            format!("{} {} {}", tr(self.cfg.lang, "Đã lập chỉ mục", "Indexed"), n, tr(self.cfg.lang, "mục", "items"))
-                        } else {
-                            format!("{} ({n})", tr(self.cfg.lang, "Đang lập chỉ mục…", "Indexing…"))
-                        };
-                        ui.label(egui::RichText::new(msg).color(p.text_secondary));
-                        ui.label(egui::RichText::new(tr(self.cfg.lang, "↑↓ chọn · Enter mở · Ctrl+Shift+Enter quyền admin · Alt+1..9 mở nhanh · Esc ẩn", "↑↓ select · Enter open · Ctrl+Shift+Enter admin · Alt+1..9 quick · Esc hide")).size(12.0).color(p.text_muted));
-                    });
-                    return;
-                }
-
+                let body_h = (ui.available_height() - 32.0).max(120.0);
                 let mut clicked = None;
-                egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-                    for (i, hit) in self.hits.iter().enumerate() {
-                        let sel = i == self.selected;
-                        let fill = if sel { p.accent_soft } else { egui::Color32::TRANSPARENT };
-                        let resp = egui::Frame::NONE
-                            .fill(fill)
-                            .stroke(if sel { egui::Stroke::new(1.0_f32, p.accent) } else { egui::Stroke::NONE })
-                            .corner_radius(p.radius_md as u8)
-                            .inner_margin(egui::Margin::symmetric(10, 7))
-                            .show(ui, |ui| {
-                                ui.set_width(ui.available_width());
-                                ui.horizontal(|ui| {
-                                    egui::Frame::NONE.fill(p.bg_card).corner_radius(p.radius_sm as u8).inner_margin(egui::Margin::same(7)).show(ui, |ui| {
-                                        ui.label(egui::RichText::new(hit.icon).size(18.0).color(if sel { p.accent } else { p.text_secondary }));
-                                    });
-                                    ui.vertical(|ui| {
-                                        ui.spacing_mut().item_spacing.y = 1.0;
-                                        ui.label(egui::RichText::new(&hit.title).size(15.0).color(p.text_primary).strong());
-                                        ui.add(egui::Label::new(egui::RichText::new(&hit.subtitle).size(11.5).color(p.text_muted)).truncate());
-                                    });
-                                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                                        if i < 9 {
-                                            ui.label(egui::RichText::new(format!("Alt+{}", i + 1)).size(11.0).color(p.text_muted));
-                                        }
-                                        novashell_common::theme::pill_badge(ui, hit.badge, p.bg_card_hover, p.text_secondary);
-                                    });
-                                });
-                            })
-                            .response
-                            .interact(egui::Sense::click());
-                        if resp.hovered() && ctx.input(|i| i.pointer.delta().length_sq() > 0.0) {
-                            self.selected = i;
+                egui::Frame::NONE
+                    .inner_margin(egui::Margin::symmetric(8, 6))
+                    .show(ui, |ui| {
+                        ui.set_min_height(body_h - 12.0);
+                        ui.set_max_height(body_h - 12.0);
+                        if self.hits.is_empty() {
+                            ui.add_space(76.0);
+                            ui.vertical_centered(|ui| {
+                                ui.label(egui::RichText::new(tr(self.cfg.lang, "Gõ tên ứng dụng, đường dẫn tệp hoặc phép tính (=2+2)", "Type an app name, file path, or expression (=2+2)")).size(13.5).color(p.text_secondary));
+                                ui.add_space(4.0);
+                                ui.label(egui::RichText::new("calc · files · task · clean · lock · terminal").monospace().size(11.5).color(p.text_muted));
+                            });
+                            return;
                         }
-                        if resp.clicked() {
-                            clicked = Some(i);
-                        }
-                        if sel {
-                            resp.scroll_to_me(None);
-                        }
-                    }
-                });
+
+                        egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
+                            ui.spacing_mut().item_spacing.y = 2.0;
+                            for (i, hit) in self.hits.iter().enumerate() {
+                                let sel = i == self.selected;
+                                let row_h = 42.0;
+                                let (rect, resp) = ui.allocate_exact_size(egui::vec2(ui.available_width(), row_h), egui::Sense::click());
+                                let painter = ui.painter();
+                                if sel {
+                                    painter.rect_filled(rect, p.radius_sm, p.bg_card_hover);
+                                    let bar = egui::Rect::from_min_size(
+                                        egui::pos2(rect.left() + 2.0, rect.top() + 9.0),
+                                        egui::vec2(2.5, row_h - 18.0),
+                                    );
+                                    painter.rect_filled(bar, 1.5, p.accent);
+                                } else if resp.hovered() {
+                                    painter.rect_filled(rect, p.radius_sm, p.bg_card);
+                                }
+
+                                painter.text(
+                                    egui::pos2(rect.left() + 18.0, rect.center().y),
+                                    egui::Align2::CENTER_CENTER,
+                                    hit.icon,
+                                    egui::FontId::proportional(15.0),
+                                    if sel { p.accent } else { p.text_secondary },
+                                );
+
+                                let text_left = rect.left() + 36.0;
+                                let right_reserve = 115.0;
+                                let clip = egui::Rect::from_min_max(
+                                    egui::pos2(text_left, rect.top()),
+                                    egui::pos2((rect.right() - right_reserve).max(text_left + 40.0), rect.bottom()),
+                                );
+                                let cp = painter.with_clip_rect(clip);
+                                cp.text(
+                                    egui::pos2(text_left, rect.top() + 13.5),
+                                    egui::Align2::LEFT_CENTER,
+                                    &hit.title,
+                                    egui::FontId::proportional(13.5),
+                                    p.text_primary,
+                                );
+                                cp.text(
+                                    egui::pos2(text_left, rect.top() + 29.5),
+                                    egui::Align2::LEFT_CENTER,
+                                    &hit.subtitle,
+                                    egui::FontId::proportional(11.0),
+                                    p.text_muted,
+                                );
+
+                                let kind_lbl = match hit.badge {
+                                    "APP" => "App",
+                                    "DIR" => "Folder",
+                                    "FILE" => "File",
+                                    "CALC" => "Calc",
+                                    "CMD" => "Command",
+                                    _ => "Web",
+                                };
+                                let hint_x = rect.right() - 12.0;
+                                if i < 9 {
+                                    painter.text(
+                                        egui::pos2(hint_x, rect.center().y),
+                                        egui::Align2::RIGHT_CENTER,
+                                        format!("Alt+{}", i + 1),
+                                        egui::FontId::monospace(10.5),
+                                        p.text_muted,
+                                    );
+                                    painter.text(
+                                        egui::pos2(hint_x - 44.0, rect.center().y),
+                                        egui::Align2::RIGHT_CENTER,
+                                        kind_lbl,
+                                        egui::FontId::proportional(11.5),
+                                        if sel { p.text_secondary } else { p.text_muted },
+                                    );
+                                }
+
+                                if resp.hovered() && ctx.input(|i| i.pointer.delta().length_sq() > 0.0) {
+                                    self.selected = i;
+                                }
+                                if resp.clicked() {
+                                    clicked = Some(i);
+                                }
+                                if sel {
+                                    resp.scroll_to_me(None);
+                                }
+                            }
+                        });
+                    });
                 if let Some(i) = clicked {
                     self.run(i, ctx, false);
                 }
+
+                // Footer keyhints
+                novashell_common::theme::hairline(ui, &p);
+                egui::Frame::NONE
+                    .fill(p.bg_panel)
+                    .corner_radius(egui::CornerRadius { nw: 0, ne: 0, sw: p.radius_lg as u8, se: p.radius_lg as u8 })
+                    .inner_margin(egui::Margin::symmetric(14, 6))
+                    .show(ui, |ui| {
+                        ui.horizontal(|ui| {
+                            ui.label(egui::RichText::new(tr(self.cfg.lang, "↑↓ Chọn   ↵ Mở   Ctrl+Shift+↵ Admin   Esc Đóng", "↑↓ Navigate   ↵ Open   Ctrl+Shift+↵ Admin   Esc Close")).size(11.0).color(p.text_muted));
+                        });
+                    });
             });
 
         // Hide when focus is lost (click elsewhere)

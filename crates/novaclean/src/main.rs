@@ -10,7 +10,7 @@ use novashell_common::{
     AppConfig, Palette, apply_novashell_style, configure_fonts,
     config::tr,
     icons::glyph,
-    theme::{accent_button, card_frame, draw_progress_bar, format_bytes, pill_badge},
+    theme::{accent_button, card_frame, draw_progress_bar, format_bytes, group_frame, hairline, nav_item, pill_badge},
     win32,
 };
 use scanner::{DiskNode, ScanProgress, ScanResult};
@@ -191,14 +191,25 @@ impl NovaClean {
                     let items: Vec<&DiskNode> = node.children.iter().filter(|c| c.size > 0).take(36).collect();
                     let mut cells = Vec::new();
                     squarify_layout(&items, rect, node.size.max(1), &mut cells);
-                    let palette_colors = [
-                        p.chart_a,
-                        p.chart_b,
-                        p.chart_c,
-                        p.chart_d,
-                        egui::Color32::from_rgb(244, 114, 182),
-                        egui::Color32::from_rgb(56, 189, 248),
-                    ];
+                    let palette_colors = if p.is_light {
+                        [
+                            egui::Color32::from_rgb(59, 130, 246),
+                            egui::Color32::from_rgb(16, 152, 118),
+                            egui::Color32::from_rgb(100, 116, 139),
+                            egui::Color32::from_rgb(202, 138, 4),
+                            egui::Color32::from_rgb(99, 102, 241),
+                            egui::Color32::from_rgb(217, 119, 6),
+                        ]
+                    } else {
+                        [
+                            egui::Color32::from_rgb(58, 98, 158),
+                            egui::Color32::from_rgb(48, 126, 106),
+                            egui::Color32::from_rgb(82, 92, 124),
+                            egui::Color32::from_rgb(154, 118, 56),
+                            egui::Color32::from_rgb(56, 118, 146),
+                            egui::Color32::from_rgb(138, 82, 98),
+                        ]
+                    };
                     for (idx, (cell_rect, child)) in cells.into_iter().enumerate() {
                         let inner = cell_rect.shrink(1.5);
                         if inner.width() < 3.0 || inner.height() < 3.0 {
@@ -353,23 +364,26 @@ impl NovaClean {
 
         ui.add_space(10.0);
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            for t in &mut self.targets {
-                card_frame(&p).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
+            group_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                let len = self.targets.len();
+                for (i, t) in self.targets.iter_mut().enumerate() {
                     ui.horizontal(|ui| {
                         ui.checkbox(&mut t.selected, "");
                         ui.vertical(|ui| {
                             ui.label(egui::RichText::new(t.title(l)).strong().color(p.text_primary));
-                            ui.label(egui::RichText::new(t.desc(l)).size(12.0).color(p.text_muted));
+                            ui.label(egui::RichText::new(t.desc(l)).size(11.5).color(p.text_muted));
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
-                            ui.label(egui::RichText::new(format_bytes(t.bytes)).size(15.0).strong().color(if t.bytes > 100 * 1024 * 1024 { p.warning } else { p.text_secondary }));
-                            ui.label(egui::RichText::new(format!("{} {} · ", t.file_count, tr(l, "mục", "items"))).size(11.5).color(p.text_muted));
+                            ui.label(egui::RichText::new(format_bytes(t.bytes)).monospace().size(13.0).strong().color(if t.bytes > 100 * 1024 * 1024 { p.warning } else { p.text_secondary }));
+                            ui.label(egui::RichText::new(format!("{} {}  ·  ", t.file_count, tr(l, "mục", "items"))).monospace().size(11.0).color(p.text_muted));
                         });
                     });
-                });
-                ui.add_space(6.0);
-            }
+                    if i + 1 < len {
+                        hairline(ui, &p);
+                    }
+                }
+            });
         });
     }
 }
@@ -428,30 +442,13 @@ impl eframe::App for NovaClean {
         let l = self.cfg.lang;
 
         egui::SidePanel::left("nav").resizable(false).exact_width(196.0).frame(egui::Frame::NONE.fill(p.bg_window).inner_margin(egui::Margin::same(12))).show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(glyph::CLEAN).size(20.0).color(p.accent));
-                ui.label(egui::RichText::new("NovaClean").size(18.0).strong().color(p.text_primary));
-            });
-            ui.add_space(14.0);
+            ui.label(egui::RichText::new("NovaClean").size(16.0).strong().color(p.text_primary));
+            ui.add_space(12.0);
             for (pg, g, name) in [
                 (Page::Analyzer, glyph::DRIVE, tr(l, "Phân tích ổ đĩa", "Disk Analyzer")),
                 (Page::Cleaner, glyph::TRASH, tr(l, "Dọn rác nhanh", "Quick Cleaner")),
             ] {
-                let sel = self.page == pg;
-                let r = egui::Frame::NONE
-                    .fill(if sel { p.accent_soft } else { egui::Color32::TRANSPARENT })
-                    .corner_radius(p.radius_md as u8)
-                    .inner_margin(egui::Margin::symmetric(10, 8))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new(g).color(if sel { p.accent } else { p.text_secondary }));
-                            ui.label(egui::RichText::new(name).color(p.text_primary));
-                        });
-                    })
-                    .response
-                    .interact(egui::Sense::click());
-                if r.clicked() {
+                if nav_item(ui, &p, g, name, self.page == pg).clicked() {
                     self.page = pg;
                 }
             }

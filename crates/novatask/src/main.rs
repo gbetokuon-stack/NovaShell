@@ -9,7 +9,7 @@ use novashell_common::{
     config::tr,
     icons::glyph,
     native_icon::{self, IconCache},
-    theme::{card_frame, draw_progress_bar, draw_sparkline, format_bytes},
+    theme::{card_frame, draw_progress_bar, draw_sparkline, format_bytes, group_frame, hairline, nav_item},
     win32,
 };
 use std::collections::{HashMap, VecDeque};
@@ -271,12 +271,12 @@ impl NovaTask {
                 } else if resp.hovered() {
                     painter.rect_filled(rect, p.radius_sm, p.bg_card_hover);
                 }
-                // heat cells
+                // heat cells (subtle restrained tint)
                 let heat = |frac: f32, x0: f32, x1: f32| {
-                    let a = (frac.clamp(0.0, 1.0) * 140.0) as u8;
-                    if a > 6 {
-                        let c = p.warning;
-                        painter.rect_filled(egui::Rect::from_min_max(egui::pos2(rect.left() + x0, rect.top() + 2.0), egui::pos2(rect.left() + x1, rect.bottom() - 2.0)), 3.0, egui::Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a / 2));
+                    let a = (frac.clamp(0.0, 1.0) * 52.0) as u8;
+                    if a > 5 {
+                        let c = if frac > 0.7 { p.warning } else { p.accent };
+                        painter.rect_filled(egui::Rect::from_min_max(egui::pos2(rect.left() + x0, rect.top() + 2.0), egui::pos2(rect.left() + x1, rect.bottom() - 2.0)), 2.0, egui::Color32::from_rgba_unmultiplied(c.r(), c.g(), c.b(), a));
                     }
                 };
                 heat(r.cpu / 50.0, w * 0.50, w * 0.66);
@@ -292,7 +292,7 @@ impl NovaTask {
                 let name = if r.count > 1 { format!("{} ({})", r.name, r.count) } else { r.name.clone() };
                 painter.with_clip_rect(egui::Rect::from_min_max(rect.min, egui::pos2(rect.left() + w * 0.40 - 4.0, rect.bottom()))).text(egui::pos2(rect.left() + 34.0, rect.center().y), egui::Align2::LEFT_CENTER, name, egui::FontId::proportional(13.0), p.text_primary);
                 let right = |x: f32, s: String, c: egui::Color32| {
-                    painter.text(egui::pos2(rect.left() + x - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, s, egui::FontId::proportional(12.5), c);
+                    painter.text(egui::pos2(rect.left() + x - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, s, egui::FontId::monospace(11.5), c);
                 };
                 right(w * 0.50, r.pid.to_string(), p.text_muted);
                 right(w * 0.66, format!("{:.1}%", r.cpu), if r.cpu > 25.0 { p.warning } else { p.text_secondary });
@@ -409,25 +409,27 @@ impl NovaTask {
         ui.add_space(6.0);
         let mut changed = None;
         egui::ScrollArea::vertical().auto_shrink([false, false]).show(ui, |ui| {
-            for (i, it) in self.startup.iter().enumerate() {
-                card_frame(&p).show(ui, |ui| {
-                    ui.set_width(ui.available_width());
+            group_frame(&p).show(ui, |ui| {
+                ui.set_width(ui.available_width());
+                for (i, it) in self.startup.iter().enumerate() {
+                    if i > 0 {
+                        hairline(ui, &p);
+                    }
                     ui.horizontal(|ui| {
                         ui.vertical(|ui| {
                             ui.label(egui::RichText::new(&it.name).strong().color(if it.enabled { p.text_primary } else { p.text_muted }));
-                            ui.add(egui::Label::new(egui::RichText::new(&it.command).size(11.0).color(p.text_muted)).truncate());
+                            ui.add(egui::Label::new(egui::RichText::new(&it.command).monospace().size(11.0).color(p.text_muted)).truncate());
                         });
                         ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                             let mut on = it.enabled;
                             if toggle(ui, &p, &mut on).changed() {
                                 changed = Some((i, on));
                             }
-                            ui.label(egui::RichText::new(it.scope.label()).size(11.0).color(p.text_muted));
+                            ui.label(egui::RichText::new(it.scope.label()).monospace().size(10.5).color(p.text_muted));
                         });
                     });
-                });
-                ui.add_space(4.0);
-            }
+                }
+            });
         });
         if let Some((i, on)) = changed {
             let item = self.startup[i].clone();
@@ -471,27 +473,10 @@ impl eframe::App for NovaTask {
         let l = self.cfg.lang;
 
         egui::SidePanel::left("nav").resizable(false).exact_width(196.0).frame(egui::Frame::NONE.fill(p.bg_window).inner_margin(egui::Margin::same(12))).show(ctx, |ui| {
-            ui.horizontal(|ui| {
-                ui.label(egui::RichText::new(glyph::CHART).size(20.0).color(p.accent));
-                ui.label(egui::RichText::new("NovaTask").size(18.0).strong().color(p.text_primary));
-            });
-            ui.add_space(14.0);
+            ui.label(egui::RichText::new("NovaTask").size(16.0).strong().color(p.text_primary));
+            ui.add_space(12.0);
             for (pg, g, name) in [(Page::Processes, glyph::LIST, tr(l, "Tiến trình", "Processes")), (Page::Performance, glyph::CHART, tr(l, "Hiệu năng", "Performance")), (Page::Startup, glyph::PLAY, tr(l, "Khởi động", "Startup"))] {
-                let sel = self.page == pg;
-                let r = egui::Frame::NONE
-                    .fill(if sel { p.accent_soft } else { egui::Color32::TRANSPARENT })
-                    .corner_radius(p.radius_md as u8)
-                    .inner_margin(egui::Margin::symmetric(10, 8))
-                    .show(ui, |ui| {
-                        ui.set_width(ui.available_width());
-                        ui.horizontal(|ui| {
-                            ui.label(egui::RichText::new(g).color(if sel { p.accent } else { p.text_secondary }));
-                            ui.label(egui::RichText::new(name).color(p.text_primary));
-                        });
-                    })
-                    .response
-                    .interact(egui::Sense::click());
-                if r.clicked() {
+                if nav_item(ui, &p, g, name, self.page == pg).clicked() {
                     self.page = pg;
                 }
             }

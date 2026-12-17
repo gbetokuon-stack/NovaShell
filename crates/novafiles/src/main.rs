@@ -575,28 +575,30 @@ impl eframe::App for NovaFiles {
             });
 
             ui.add_space(4.0);
+            novashell_common::theme::hairline(ui, &p);
+            ui.add_space(4.0);
             ui.horizontal(|ui| {
-                let btn = |ui: &mut egui::Ui, g: &str, t: &str| ui.button(format!("{g}  {t}"));
+                let btn = |ui: &mut egui::Ui, g: &str, t: &str| ui.add(egui::Button::new(format!("{g}  {t}")).frame(false));
                 if btn(ui, glyph::NEW_FOLDER, tr(l, "Thư mục mới", "New folder")).clicked() {
                     self.new_folder = Some(tr(l, "Thư mục mới", "New folder").to_string());
                 }
                 let has_sel = !self.tabs[self.cur].selected.is_empty();
-                if ui.add_enabled(has_sel, egui::Button::new(format!("{}  {}", glyph::COPY, tr(l, "Sao chép", "Copy")))).clicked() {
+                if ui.add_enabled(has_sel, egui::Button::new(format!("{}  {}", glyph::COPY, tr(l, "Sao chép", "Copy"))).frame(false)).clicked() {
                     self.clip = Some(Clip { paths: self.selected_paths(), cut: false });
                 }
-                if ui.add_enabled(has_sel, egui::Button::new(format!("{}  {}", glyph::CUT, tr(l, "Cắt", "Cut")))).clicked() {
+                if ui.add_enabled(has_sel, egui::Button::new(format!("{}  {}", glyph::CUT, tr(l, "Cắt", "Cut"))).frame(false)).clicked() {
                     self.clip = Some(Clip { paths: self.selected_paths(), cut: true });
                 }
-                if ui.add_enabled(self.clip.is_some(), egui::Button::new(format!("{}  {}", glyph::PASTE, tr(l, "Dán", "Paste")))).clicked() {
+                if ui.add_enabled(self.clip.is_some(), egui::Button::new(format!("{}  {}", glyph::PASTE, tr(l, "Dán", "Paste"))).frame(false)).clicked() {
                     self.paste();
                 }
-                if ui.add_enabled(has_sel, egui::Button::new(format!("{}  {}", glyph::TRASH, tr(l, "Xóa", "Delete")))).clicked() {
+                if ui.add_enabled(has_sel, egui::Button::new(format!("{}  {}", glyph::TRASH, tr(l, "Xóa", "Delete"))).frame(false)).clicked() {
                     for path in self.selected_paths() {
                         let _ = win32::move_to_recycle_bin(&path);
                     }
                     self.tab().reload();
                 }
-                if ui.add_enabled(has_sel, egui::Button::new(format!("{}  ZIP", glyph::ZIP))).clicked() {
+                if ui.add_enabled(has_sel, egui::Button::new(format!("{}  ZIP", glyph::ZIP)).frame(false)).clicked() {
                     let paths = self.selected_paths();
                     let dest = self.tabs[self.cur].path.clone();
                     let status = self.status.clone();
@@ -615,7 +617,7 @@ impl eframe::App for NovaFiles {
                 }
                 ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
                     ui.toggle_value(&mut self.show_preview, glyph::PICTURES).on_hover_text(tr(l, "Khung xem trước", "Preview pane"));
-                    ui.toggle_value(&mut self.show_hidden, "👁").on_hover_text(tr(l, "Hiện tệp ẩn", "Show hidden"));
+                    ui.toggle_value(&mut self.show_hidden, glyph::EYE).on_hover_text(tr(l, "Hiện tệp ẩn", "Show hidden"));
                     ui.selectable_value(&mut self.view, View::Grid, glyph::GRID);
                     ui.selectable_value(&mut self.view, View::List, glyph::LIST);
                 });
@@ -798,11 +800,11 @@ impl eframe::App for NovaFiles {
                         let tc = if it.hidden { p.text_muted } else { p.text_primary };
                         let clip = |x0: f32, x1: f32| egui::Rect::from_min_max(egui::pos2(rect.left() + x0, rect.top()), egui::pos2(rect.left() + x1, rect.bottom()));
                         painter.with_clip_rect(clip(32.0, w * 0.5 - 6.0)).text(egui::pos2(rect.left() + 32.0, rect.center().y), egui::Align2::LEFT_CENTER, &it.name, font.clone(), tc);
-                        painter.text(egui::pos2(rect.left() + w * 0.5 + 8.0, rect.center().y), egui::Align2::LEFT_CENTER, fmt_time(it.modified), egui::FontId::proportional(12.0), p.text_secondary);
+                        painter.text(egui::pos2(rect.left() + w * 0.5 + 8.0, rect.center().y), egui::Align2::LEFT_CENTER, fmt_time(it.modified), egui::FontId::monospace(11.5), p.text_secondary);
                         let kind = if it.dir { tr(l, "Thư mục", "Folder").to_string() } else { it.ext.to_uppercase() };
-                        painter.text(egui::pos2(rect.left() + w * 0.72 + 8.0, rect.center().y), egui::Align2::LEFT_CENTER, kind, egui::FontId::proportional(12.0), p.text_muted);
+                        painter.text(egui::pos2(rect.left() + w * 0.72 + 8.0, rect.center().y), egui::Align2::LEFT_CENTER, kind, egui::FontId::proportional(11.5), p.text_muted);
                         if !it.dir {
-                            painter.text(egui::pos2(rect.right() - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, format_bytes(it.size), egui::FontId::proportional(12.0), p.text_secondary);
+                            painter.text(egui::pos2(rect.right() - 10.0, rect.center().y), egui::Align2::RIGHT_CENTER, format_bytes(it.size), egui::FontId::monospace(11.5), p.text_secondary);
                         }
                         handle_item_resp(&resp, i, mods, &mut clicked, &mut dbl, &mut ctx_action, l);
                     }

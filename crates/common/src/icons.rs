@@ -43,4 +43,6 @@ pub mod glyph {
     pub const PLAY: &str = "\u{E768}";
     pub const PIN: &str = "\u{E718}";
     pub const INSTALL: &str = "\u{E896}";
+    pub const EYE: &str = "\u{E7B3}";
+    pub const CHEVRON_RIGHT: &str = "\u{E76C}";
 }
