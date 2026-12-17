@@ -1,0 +1,46 @@
+/// Segoe Fluent Icons / Segoe MDL2 Assets Unicode codepoints (fallback-safe via glyph map)
+pub mod glyph {
+    pub const HOME: &str = "\u{E80F}";
+    pub const SEARCH: &str = "\u{E721}";
+    pub const FOLDER: &str = "\u{E8B7}";
+    pub const FILE: &str = "\u{E8A5}";
+    pub const SETTINGS: &str = "\u{E713}";
+    pub const APPS: &str = "\u{F0E2}";
+    pub const TERMINAL: &str = "\u{E756}";
+    pub const CHART: &str = "\u{E9D9}";
+    pub const CLEAN: &str = "\u{EDA2}";
+    pub const DRIVE: &str = "\u{EDA2}";
+    pub const TRASH: &str = "\u{E74D}";
+    pub const BACK: &str = "\u{E72B}";
+    pub const FORWARD: &str = "\u{E72A}";
+    pub const UP: &str = "\u{E74A}";
+    pub const REFRESH: &str = "\u{E72C}";
+    pub const COPY: &str = "\u{E8C8}";
+    pub const CUT: &str = "\u{E8C6}";
+    pub const PASTE: &str = "\u{E77F}";
+    pub const RENAME: &str = "\u{E8AC}";
+    pub const NEW_FOLDER: &str = "\u{E8F4}";
+    pub const ZIP: &str = "\u{F012}";
+    pub const DESKTOP: &str = "\u{E7F4}";
+    pub const DOWNLOADS: &str = "\u{E896}";
+    pub const DOCUMENTS: &str = "\u{E8A5}";
+    pub const PICTURES: &str = "\u{EB9F}";
+    pub const MUSIC: &str = "\u{EC4F}";
+    pub const VIDEOS: &str = "\u{E714}";
+    pub const LOCK: &str = "\u{E72E}";
+    pub const POWER: &str = "\u{E7E8}";
+    pub const VOLUME: &str = "\u{E767}";
+    pub const WIFI: &str = "\u{E701}";
+    pub const SPARKLE: &str = "\u{E945}";
+    pub const CALCULATOR: &str = "\u{E8EF}";
+    pub const SHIELD: &str = "\u{EA18}";
+    pub const CHECK: &str = "\u{E73E}";
+    pub const CLOSE: &str = "\u{E8BB}";
+    pub const MINIMIZE: &str = "\u{E921}";
+    pub const MAXIMIZE: &str = "\u{E922}";
+    pub const GRID: &str = "\u{F0E2}";
+    pub const LIST: &str = "\u{EA37}";
+    pub const PLAY: &str = "\u{E768}";
+    pub const PIN: &str = "\u{E718}";
+    pub const INSTALL: &str = "\u{E896}";
+}
