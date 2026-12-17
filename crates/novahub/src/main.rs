@@ -8,7 +8,7 @@ use novashell_common::{
     config::tr,
     icons::glyph,
     theme::{accent_button, card_frame, draw_progress_bar, format_bytes, group_frame, hairline, nav_item, pill_badge},
-    win32,
+    sys_defaults, win32,
 };
 use std::time::{Duration, Instant};
 use sysinfo::System;
@@ -16,6 +16,7 @@ use sysinfo::System;
 #[derive(Clone, Copy, PartialEq, Eq)]
 enum Page {
     Hub,
+    Defaults,
     Appearance,
     Dock,
     Search,
@@ -34,6 +35,7 @@ struct NovaHub {
     new_pin_path: String,
     autostart_bar: bool,
     autostart_launch: bool,
+    def_status: sys_defaults::DefaultsStatus,
 }
 
 impl NovaHub {
@@ -48,6 +50,7 @@ impl NovaHub {
         let mut sys = System::new();
         sys.refresh_cpu_usage();
         sys.refresh_memory();
+        let def_status = sys_defaults::query_status();
         Self {
             cfg,
             pal,
@@ -59,8 +62,9 @@ impl NovaHub {
             new_excl: String::new(),
             new_pin_name: String::new(),
             new_pin_path: String::new(),
-            autostart_bar: has_run_key("NovaShellBar"),
-            autostart_launch: has_run_key("NovaShellLaunch"),
+            autostart_bar: def_status.bar_autostart,
+            autostart_launch: def_status.launcher_autostart,
+            def_status,
         }
     }
 
@@ -328,11 +332,11 @@ impl NovaHub {
                 ui.set_width(ui.available_width());
                 ui.label(egui::RichText::new(tr(l, "Khởi động cùng Windows", "Start with Windows")).strong().color(p.text_primary));
                 ui.add_space(6.0);
-                if ui.checkbox(&mut self.autostart_bar, tr(l, "Tự mở NovaBar khi đăng nhập", "Auto-start NovaBar on sign-in")).changed() {
-                    let _ = set_run_key("NovaShellBar", "novabar.exe", None, self.autostart_bar);
-                }
-                if ui.checkbox(&mut self.autostart_launch, tr(l, "Tự chạy NovaLaunch nền (Alt+Space)", "Auto-start NovaLaunch resident (Alt+Space)")).changed() {
-                    let _ = set_run_key("NovaShellLaunch", "novalaunch.exe", Some("--background"), self.autostart_launch);
+                if ui.checkbox(&mut self.autostart_bar, tr(l, "Tự mở NovaBar khi đăng nhập", "Auto-start NovaBar on sign-in")).changed()
+                    || ui.checkbox(&mut self.autostart_launch, tr(l, "Tự chạy NovaLaunch nền (Alt+Space)", "Auto-start NovaLaunch resident (Alt+Space)")).changed()
+                {
+                    let _ = sys_defaults::set_autostart(&sys_defaults::installed_exe_dir(), self.autostart_bar, self.autostart_launch);
+                    self.def_status = sys_defaults::query_status();
                 }
             });
 
@@ -417,50 +421,142 @@ impl NovaHub {
             self.save_cfg(ctx);
         }
     }
-}
 
-const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
+    fn draw_defaults(&mut self, ui: &mut egui::Ui, ctx: &egui::Context) {
+        let p = self.pal;
+        let l = self.cfg.lang;
+        let exe_dir = sys_defaults::installed_exe_dir();
 
-fn has_run_key(name: &str) -> bool {
-    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
-    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, KEY_READ, RegCloseKey, RegOpenKeyExW, RegQueryValueExW};
-    unsafe {
-        let mut key = std::ptr::null_mut();
-        if RegOpenKeyExW(HKEY_CURRENT_USER, win32::to_wide(RUN_KEY).as_ptr(), 0, KEY_READ, &mut key) != ERROR_SUCCESS {
-            return false;
+        group_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            ui.horizontal(|ui| {
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new(tr(l, "Đặt NovaShell làm mặc định hệ thống", "Set NovaShell as System Defaults")).size(15.0).strong().color(p.text_primary));
+                    ui.label(egui::RichText::new(tr(l, "Mọi thay đổi đều được sao lưu trước và khôi phục 100% về Windows mặc định bất cứ lúc nào.", "All prior settings are backed up first and 100% reversible.")).size(11.5).color(p.text_muted));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    if accent_button(ui, &p, tr(l, "Áp dụng tất cả", "Apply All Defaults")).clicked() {
+                        if win32::is_elevated() {
+                            let log = sys_defaults::apply_all_defaults(&exe_dir);
+                            self.cfg = AppConfig::load();
+                            self.save_cfg(ctx);
+                            self.def_status = sys_defaults::query_status();
+                            let _ = win32::open_sib_exe("novabar.exe", None);
+                            let _ = win32::open_sib_exe("novalaunch.exe", Some("--background"));
+                            self.set_status(log.join(" · "));
+                        } else {
+                            let _ = win32::open_sib_exe("novasetup.exe", Some("--set-defaults-admin"));
+                            let log = sys_defaults::apply_user_defaults(&exe_dir);
+                            self.cfg = AppConfig::load();
+                            self.def_status = sys_defaults::query_status();
+                            self.set_status(log.join(" · "));
+                        }
+                    }
+                    if ui.button(tr(l, "Khôi phục Windows", "Restore Windows")).clicked() {
+                        let log = sys_defaults::restore_all_defaults();
+                        if !win32::is_elevated() && self.def_status.taskmgr_default {
+                            let _ = win32::open_sib_exe("novasetup.exe", Some("--restore-defaults-admin"));
+                        }
+                        self.cfg = AppConfig::load();
+                        self.save_cfg(ctx);
+                        self.def_status = sys_defaults::query_status();
+                        self.set_status(log.join(" · "));
+                    }
+                });
+            });
+        });
+
+        ui.add_space(12.0);
+        group_frame(&p).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+
+            // 1. NovaFiles default folder/drive handler
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(glyph::FOLDER).size(16.0).color(p.accent));
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new(tr(l, "Trình quản lý tệp mặc định (NovaFiles)", "Default Folder & Drive Handler (NovaFiles)")).strong());
+                    ui.label(egui::RichText::new(tr(l, "Mở thư mục & ổ đĩa bằng NovaFiles thay vì Explorer (HKCU, không cần Admin).", "Opens folders and drives in NovaFiles instead of Explorer (HKCU).")).size(11.5).color(p.text_muted));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let on = self.def_status.files_default;
+                    let lbl = if on { tr(l, "Đang bật — Tắt", "Active — Disable") } else { tr(l, "Đặt mặc định", "Set Default") };
+                    if ui.button(lbl).clicked() {
+                        match sys_defaults::set_files_default(&exe_dir, !on) {
+                            Ok(()) => {
+                                self.def_status = sys_defaults::query_status();
+                                self.set_status(tr(l, "Đã cập nhật trình mở thư mục mặc định", "Updated default folder handler"));
+                            }
+                            Err(e) => self.set_status(e),
+                        }
+                    }
+                    pill_badge(ui, if on { "NovaFiles" } else { "Explorer" }, p.bg_card_hover, if on { p.success } else { p.text_muted });
+                });
+            });
+
+            hairline(ui, &p);
+
+            // 2. NovaTask replacement (IFEO taskmgr.exe)
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(glyph::CHART).size(16.0).color(p.accent));
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new(tr(l, "Thay thế Task Manager (Ctrl+Shift+Esc → NovaTask)", "Task Manager Replacement (Ctrl+Shift+Esc → NovaTask)")).strong());
+                    ui.label(egui::RichText::new(tr(l, "Chuyển hướng taskmgr.exe qua IFEO Debugger (cần quyền Admin UAC).", "Redirects taskmgr.exe via IFEO Debugger (requires UAC Admin).")).size(11.5).color(p.text_muted));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let on = self.def_status.taskmgr_default;
+                    let lbl = if on { tr(l, "Khôi phục Taskmgr", "Restore Taskmgr") } else { tr(l, "Đặt mặc định (UAC)", "Set Default (UAC)") };
+                    if ui.button(lbl).clicked() {
+                        if win32::is_elevated() {
+                            match sys_defaults::set_taskmgr_default(&exe_dir, !on) {
+                                Ok(()) => {
+                                    self.def_status = sys_defaults::query_status();
+                                    self.set_status(tr(l, "Đã cập nhật Task Manager mặc định", "Updated default Task Manager"));
+                                }
+                                Err(e) => self.set_status(e),
+                            }
+                        } else {
+                            let arg = if on { "--restore-taskmgr-admin" } else { "--set-taskmgr-admin" };
+                            let _ = win32::open_shell(&exe_dir.join("novasetup.exe").to_string_lossy(), Some(arg), true);
+                            self.set_status(tr(l, "Đã mở hộp thoại UAC để áp dụng quyền Admin", "Prompted UAC to apply Task Manager change"));
+                        }
+                    }
+                    pill_badge(ui, if on { "NovaTask" } else { "Taskmgr" }, p.bg_card_hover, if on { p.success } else { p.text_muted });
+                });
+            });
+
+            hairline(ui, &p);
+
+            // 3. NovaBar replacing stock Windows taskbar + NovaLaunch resident
+            ui.horizontal(|ui| {
+                ui.label(egui::RichText::new(glyph::APPS).size(16.0).color(p.accent));
+                ui.vertical(|ui| {
+                    ui.label(egui::RichText::new(tr(l, "Thay thế Taskbar & Launcher nền (NovaBar + Alt+Space)", "Taskbar Replacement & Resident Launcher")).strong());
+                    ui.label(egui::RichText::new(tr(l, "Ẩn thanh Taskbar Windows, bật NovaBar + NovaLaunch khi đăng nhập.", "Hides Windows Taskbar and auto-starts NovaBar & NovaLaunch.")).size(11.5).color(p.text_muted));
+                });
+                ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                    let on = self.def_status.taskbar_replaced;
+                    if ui.button(if on { tr(l, "Tắt thay thế", "Disable") } else { tr(l, "Bật ngay", "Enable") }).clicked() {
+                        let _ = sys_defaults::set_taskbar_replacement(!on);
+                        let _ = sys_defaults::set_autostart(&exe_dir, !on, !on);
+                        if !on {
+                            let _ = win32::open_sib_exe("novabar.exe", None);
+                            let _ = win32::open_sib_exe("novalaunch.exe", Some("--background"));
+                        }
+                        self.cfg = AppConfig::load();
+                        self.def_status = sys_defaults::query_status();
+                        self.autostart_bar = self.def_status.bar_autostart;
+                        self.autostart_launch = self.def_status.launcher_autostart;
+                    }
+                    pill_badge(ui, if on { "NovaBar" } else { "Win Taskbar" }, p.bg_card_hover, if on { p.success } else { p.text_muted });
+                });
+            });
+        });
+
+        ui.add_space(10.0);
+        if ui.button(format!("{}  {}", glyph::REFRESH, tr(l, "Làm mới trạng thái", "Refresh Status"))).clicked() {
+            self.def_status = sys_defaults::query_status();
         }
-        let rc = RegQueryValueExW(key, win32::to_wide(name).as_ptr(), std::ptr::null(), std::ptr::null_mut(), std::ptr::null_mut(), std::ptr::null_mut());
-        RegCloseKey(key);
-        rc == ERROR_SUCCESS
     }
-}
-
-fn set_run_key(name: &str, exe_name: &str, args: Option<&str>, enable: bool) -> Result<(), String> {
-    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
-    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ, RegCloseKey, RegCreateKeyExW, RegDeleteValueW, RegSetValueExW};
-    unsafe {
-        let mut key = std::ptr::null_mut();
-        let rc = RegCreateKeyExW(HKEY_CURRENT_USER, win32::to_wide(RUN_KEY).as_ptr(), 0, std::ptr::null(), 0, KEY_SET_VALUE, std::ptr::null(), &mut key, std::ptr::null_mut());
-        if rc != ERROR_SUCCESS {
-            return Err(format!("RegCreateKeyExW failed: {rc}"));
-        }
-        if enable {
-            let exe_path = std::env::current_exe()
-                .ok()
-                .and_then(|p| p.parent().map(|d| d.join(exe_name)))
-                .unwrap_or_else(|| std::path::PathBuf::from(exe_name));
-            let cmd = match args {
-                Some(a) => format!("\"{}\" {a}", exe_path.display()),
-                None => format!("\"{}\"", exe_path.display()),
-            };
-            let w = win32::to_wide(&cmd);
-            RegSetValueExW(key, win32::to_wide(name).as_ptr(), 0, REG_SZ, w.as_ptr() as *const u8, (w.len() * 2) as u32);
-        } else {
-            RegDeleteValueW(key, win32::to_wide(name).as_ptr());
-        }
-        RegCloseKey(key);
-    }
-    Ok(())
 }
 
 impl eframe::App for NovaHub {
@@ -479,6 +575,7 @@ impl eframe::App for NovaHub {
             ui.add_space(12.0);
             for (pg, g, title) in [
                 (Page::Hub, glyph::HOME, tr(l, "Trung tâm", "Control Hub")),
+                (Page::Defaults, glyph::SHIELD, tr(l, "Mặc định hệ thống", "System Defaults")),
                 (Page::Appearance, glyph::PICTURES, tr(l, "Giao diện", "Appearance")),
                 (Page::Dock, glyph::APPS, tr(l, "Thanh Dock & Khởi động", "Dock & Autostart")),
                 (Page::Search, glyph::SEARCH, tr(l, "Chỉ mục tìm kiếm", "Search Index")),
@@ -498,6 +595,7 @@ impl eframe::App for NovaHub {
         egui::CentralPanel::default().frame(egui::Frame::NONE.fill(p.bg_panel).inner_margin(egui::Margin::same(16))).show(ctx, |ui| {
             match self.page {
                 Page::Hub => self.draw_hub(ui),
+                Page::Defaults => self.draw_defaults(ui, ctx),
                 Page::Appearance => self.draw_appearance(ui, ctx),
                 Page::Dock => self.draw_dock(ui, ctx),
                 Page::Search => self.draw_search(ui, ctx),

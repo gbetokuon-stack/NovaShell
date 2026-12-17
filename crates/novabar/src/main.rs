@@ -71,8 +71,8 @@ impl Drop for WorkAreaGuard {
     }
 }
 
-fn reserve_work_area(pos: DockPosition, height: f32) -> WorkAreaGuard {
-    if pos == DockPosition::Island {
+fn reserve_work_area(pos: DockPosition, height: f32, hid_taskbar: bool) -> WorkAreaGuard {
+    if pos == DockPosition::Island && !hid_taskbar {
         return WorkAreaGuard(None);
     }
     unsafe {
@@ -80,10 +80,10 @@ fn reserve_work_area(pos: DockPosition, height: f32) -> WorkAreaGuard {
         SystemParametersInfoW(SPI_GETWORKAREA, 0, &mut orig as *mut _ as *mut _, 0);
         let (sw, sh) = win32::screen_size();
         let mut r = RECT { left: 0, top: 0, right: sw as i32, bottom: sh as i32 };
-        if pos == DockPosition::Top {
-            r.top = height as i32;
-        } else {
-            r.bottom = sh as i32 - height as i32;
+        match pos {
+            DockPosition::Top => r.top = height as i32,
+            DockPosition::Bottom => r.bottom = sh as i32 - height as i32,
+            DockPosition::Island => r.bottom = sh as i32 - (height + ISLAND_GAP) as i32,
         }
         SystemParametersInfoW(SPI_SETWORKAREA, 0, &mut r as *mut _ as *mut _, SPIF_SENDCHANGE);
         WorkAreaGuard(Some(orig))
@@ -118,7 +118,7 @@ impl NovaBar {
         if cfg.hide_windows_taskbar {
             win32::hide_windows_taskbar(true);
         }
-        let work = reserve_work_area(cfg.dock_position, cfg.dock_height);
+        let work = reserve_work_area(cfg.dock_position, cfg.dock_height, cfg.hide_windows_taskbar);
         spawn_win_event_hook(cc.egui_ctx.clone());
         let mut sys = System::new();
         sys.refresh_cpu_usage();
@@ -148,7 +148,8 @@ impl NovaBar {
             DockPosition::Top => (egui::pos2(0.0, 0.0), egui::vec2(sw, h)),
             DockPosition::Island => {
                 let w = (item_count as f32 * (h - 6.0) + 380.0).clamp(480.0, sw - 40.0);
-                (egui::pos2((sw - w) / 2.0, sh - h - ISLAND_GAP - 40.0), egui::vec2(w, h))
+                let bottom_margin = if self.cfg.hide_windows_taskbar { ISLAND_GAP } else { ISLAND_GAP + 40.0 };
+                (egui::pos2((sw - w) / 2.0, sh - h - bottom_margin), egui::vec2(w, h))
             }
         }
     }
@@ -193,9 +194,9 @@ impl eframe::App for NovaBar {
                 win32::hide_windows_taskbar(c.hide_windows_taskbar);
                 self._taskbar.hid_taskbar = c.hide_windows_taskbar;
             }
-            if c.dock_position != self.cfg.dock_position || c.dock_height != self.cfg.dock_height {
+            if c.dock_position != self.cfg.dock_position || c.dock_height != self.cfg.dock_height || c.hide_windows_taskbar != self.cfg.hide_windows_taskbar {
                 self._work = WorkAreaGuard(None);
-                self._work = reserve_work_area(c.dock_position, c.dock_height);
+                self._work = reserve_work_area(c.dock_position, c.dock_height, c.hide_windows_taskbar);
             }
             self.cfg = c;
             self.last_size = egui::Vec2::ZERO;
@@ -369,6 +370,10 @@ fn local_time() -> (u16, u16, u16, u16, u16) {
 }
 
 fn main() -> eframe::Result<()> {
+    if std::env::args().any(|a| a == "--restore") {
+        win32::hide_windows_taskbar(false);
+        return Ok(());
+    }
     let cfg = AppConfig::load();
     let (sw, sh) = win32::screen_size();
     let opts = eframe::NativeOptions {

@@ -7,7 +7,7 @@ use novashell_common::{
     config::tr,
     icons::glyph,
     theme::{accent_button, card_frame, group_frame, hairline, pill_badge},
-    win32,
+    sys_defaults, win32,
 };
 use std::path::{Path, PathBuf};
 
@@ -79,6 +79,7 @@ struct NovaSetup {
     install_dir: String,
     selected: [bool; 6],
     autostart: bool,
+    set_defaults: bool,
     launch_after: bool,
     log: Vec<String>,
     done: bool,
@@ -99,6 +100,7 @@ impl NovaSetup {
             install_dir: default_install_dir().to_string_lossy().to_string(),
             selected: MODULES.map(|m| m.default_on),
             autostart: true,
+            set_defaults: true,
             launch_after: true,
             log: Vec::new(),
             done: false,
@@ -106,7 +108,13 @@ impl NovaSetup {
     }
 
     fn run_install(&mut self) {
-        self.log = install_suite(Path::new(self.install_dir.trim()), &self.selected, self.autostart, self.launch_after);
+        self.log = install_suite(
+            Path::new(self.install_dir.trim()),
+            &self.selected,
+            self.autostart,
+            self.set_defaults,
+            self.launch_after,
+        );
         self.done = !self.log.iter().any(|l| l.starts_with("ERR"));
     }
 
@@ -119,7 +127,7 @@ impl NovaSetup {
     }
 }
 
-fn install_suite(dest: &Path, selected: &[bool; 6], autostart: bool, launch_after: bool) -> Vec<String> {
+fn install_suite(dest: &Path, selected: &[bool; 6], autostart: bool, set_defaults: bool, launch_after: bool) -> Vec<String> {
     let mut log = Vec::new();
     if let Err(e) = std::fs::create_dir_all(dest) {
         log.push(format!("ERR: {e}"));
@@ -146,12 +154,18 @@ fn install_suite(dest: &Path, selected: &[bool; 6], autostart: bool, launch_afte
         log.push(format!("OK  Start Menu shortcuts -> {}", sm.display()));
     }
     if autostart {
-        let _ = write_run_entry("NovaShellLaunch", &dest.join("novalaunch.exe"), "--background");
-        let _ = write_run_entry("NovaShellBar", &dest.join("novabar.exe"), "");
+        let _ = sys_defaults::set_autostart(dest, true, true);
         log.push("OK  Autostart registered (HKCU Run)".into());
+    }
+    if set_defaults {
+        log.extend(sys_defaults::apply_all_defaults(dest));
     }
     let _ = std::fs::write(dest.join("install.log"), log.join("\r\n"));
     if launch_after {
+        if set_defaults {
+            let _ = win32::open_shell(&dest.join("novabar.exe").to_string_lossy(), None, false);
+            let _ = win32::open_shell(&dest.join("novalaunch.exe").to_string_lossy(), Some("--background"), false);
+        }
         let _ = win32::open_shell(&dest.join("novahub.exe").to_string_lossy(), None, false);
     }
     log
@@ -174,11 +188,8 @@ fn try_suite() -> Vec<String> {
 }
 
 fn uninstall_suite(dest: &Path) -> Vec<String> {
-    let mut log = Vec::new();
-    win32::hide_windows_taskbar(false);
+    let mut log = sys_defaults::restore_all_defaults();
     stop_running_novashell();
-    let _ = delete_run_entry("NovaShellLaunch");
-    let _ = delete_run_entry("NovaShellBar");
     if let Some(ad) = std::env::var_os("APPDATA") {
         let sm = PathBuf::from(ad).join("Microsoft\\Windows\\Start Menu\\Programs\\NovaShell");
         if sm.exists() {
@@ -192,7 +203,7 @@ fn uninstall_suite(dest: &Path) -> Vec<String> {
             Err(e) => log.push(format!("WARN {e}")),
         }
     }
-    log.push("OK  Windows Taskbar restored & NovaShell uninstalled".into());
+    log.push("OK  Windows defaults restored & NovaShell uninstalled".into());
     log
 }
 
@@ -217,41 +228,6 @@ fn create_shortcut(lnk: &Path, target: &Path, args: &str) -> Result<(), String> 
         .output()
         .map_err(|e| e.to_string())?;
     if out.status.success() { Ok(()) } else { Err("Shortcut failed".into()) }
-}
-
-const RUN_KEY: &str = "Software\\Microsoft\\Windows\\CurrentVersion\\Run";
-
-fn write_run_entry(name: &str, exe: &Path, args: &str) -> Result<(), String> {
-    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
-    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, KEY_SET_VALUE, REG_SZ, RegCloseKey, RegCreateKeyExW, RegSetValueExW};
-    let val = if args.is_empty() {
-        format!("\"{}\"", exe.display())
-    } else {
-        format!("\"{}\" {args}", exe.display())
-    };
-    unsafe {
-        let mut key = std::ptr::null_mut();
-        if RegCreateKeyExW(HKEY_CURRENT_USER, win32::to_wide(RUN_KEY).as_ptr(), 0, std::ptr::null(), 0, KEY_SET_VALUE, std::ptr::null(), &mut key, std::ptr::null_mut()) != ERROR_SUCCESS {
-            return Err("Registry error".into());
-        }
-        let w = win32::to_wide(&val);
-        RegSetValueExW(key, win32::to_wide(name).as_ptr(), 0, REG_SZ, w.as_ptr() as *const u8, (w.len() * 2) as u32);
-        RegCloseKey(key);
-    }
-    Ok(())
-}
-
-fn delete_run_entry(name: &str) -> Result<(), String> {
-    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
-    use windows_sys::Win32::System::Registry::{HKEY_CURRENT_USER, KEY_SET_VALUE, RegCloseKey, RegDeleteValueW, RegOpenKeyExW};
-    unsafe {
-        let mut key = std::ptr::null_mut();
-        if RegOpenKeyExW(HKEY_CURRENT_USER, win32::to_wide(RUN_KEY).as_ptr(), 0, KEY_SET_VALUE, &mut key) == ERROR_SUCCESS {
-            RegDeleteValueW(key, win32::to_wide(name).as_ptr());
-            RegCloseKey(key);
-        }
-    }
-    Ok(())
 }
 
 impl eframe::App for NovaSetup {
@@ -298,6 +274,7 @@ impl eframe::App for NovaSetup {
                 }
                 hairline(ui, &p);
                 ui.checkbox(&mut self.autostart, tr(l, "Khởi động NovaBar & NovaLaunch cùng Windows", "Auto-start NovaBar & NovaLaunch on sign-in"));
+                ui.checkbox(&mut self.set_defaults, tr(l, "Đặt làm mặc định (Mở thư mục bằng NovaFiles, thay Taskbar, Taskmgr)", "Set as Windows defaults (NovaFiles folders, NovaBar taskbar, NovaTask)"));
                 ui.checkbox(&mut self.launch_after, tr(l, "Mở NovaHub ngay sau khi cài", "Launch NovaHub after installation"));
             });
             ui.add_space(10.0);
@@ -336,10 +313,29 @@ fn main() -> eframe::Result<()> {
     if args.iter().any(|a| a == "--install") {
         let no_launch = args.iter().any(|a| a == "--no-launch");
         let no_autostart = args.iter().any(|a| a == "--no-autostart");
-        let log = install_suite(&default_install_dir(), &[true; 6], !no_autostart, !no_launch);
+        let set_defaults = args.iter().any(|a| a == "--set-defaults");
+        let log = install_suite(&default_install_dir(), &[true; 6], !no_autostart, set_defaults, !no_launch);
         if log.iter().any(|l| l.starts_with("ERR")) {
             std::process::exit(1);
         }
+        return Ok(());
+    }
+    if args.iter().any(|a| a == "--set-defaults" || a == "--set-defaults-admin") {
+        let dir = sys_defaults::installed_exe_dir();
+        let log = sys_defaults::apply_all_defaults(&dir);
+        let _ = std::fs::write(dir.join("defaults.log"), log.join("\r\n"));
+        return Ok(());
+    }
+    if args.iter().any(|a| a == "--set-taskmgr-admin") {
+        let _ = sys_defaults::set_taskmgr_default(&sys_defaults::installed_exe_dir(), true);
+        return Ok(());
+    }
+    if args.iter().any(|a| a == "--restore-taskmgr-admin") {
+        let _ = sys_defaults::set_taskmgr_default(&sys_defaults::installed_exe_dir(), false);
+        return Ok(());
+    }
+    if args.iter().any(|a| a == "--restore-defaults" || a == "--restore-defaults-admin") {
+        let _ = sys_defaults::restore_all_defaults();
         return Ok(());
     }
     if args.iter().any(|a| a == "--uninstall") {

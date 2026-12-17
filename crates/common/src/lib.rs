@@ -3,6 +3,7 @@ pub mod eval;
 pub mod icons;
 pub mod native_icon;
 pub mod ntfs_index;
+pub mod sys_defaults;
 pub mod theme;
 pub mod win32;
 

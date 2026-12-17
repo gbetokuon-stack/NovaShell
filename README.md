@@ -78,9 +78,14 @@ Install silently or via GUI:
 # GUI installer (Install / Try without installing / Uninstall & Rollback)
 .\target\release\novasetup.exe
 
-# CLI install / uninstall
-.\target\release\novasetup.exe --install
+# CLI install, apply system defaults, or full restore
+.\target\release\novasetup.exe --install --set-defaults
+.\target\release\novasetup.exe --set-defaults-admin   # elevates to also redirect taskmgr.exe (Ctrl+Shift+Esc)
+.\target\release\novasetup.exe --restore-defaults
 .\target\release\novasetup.exe --uninstall
+
+# Emergency taskbar restore if needed
+.\target\release\novabar.exe --restore
 ```
 
 ## License
